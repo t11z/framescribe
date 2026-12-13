@@ -254,7 +254,7 @@ def test_extract_with_dead_proxy_fails_closed(tmp_path):
 def test_cookie_header_from_serialized_cookies():
     raw = (
         "ttwid=1%7Cabc; Domain=.tiktok.com; Path=/; Secure; Expires=1900000000; "
-        "tt_chain_token=xyz==; Domain=.tiktok.com; Path=/"
+        'tt_chain_token="xyz=="; Domain=.tiktok.com; Path=/'
     )
     assert ytdlp.cookie_header(raw) == "ttwid=1%7Cabc; tt_chain_token=xyz=="
     assert ytdlp.cookie_header(None) is None

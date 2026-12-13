@@ -160,6 +160,10 @@ def cookie_header(serialized: str | None) -> str | None:
         name, sep, value = part.strip().partition("=")
         if not name or name.lower() in _COOKIE_ATTRS or not sep:
             continue
+        if len(value) >= 2 and value[0] == value[-1] == '"':
+            # The serializer quotes values with special characters; the jar sends them
+            # unquoted, and the CDN only accepts that form.
+            value = value[1:-1].replace('\\"', '"').replace("\\\\", "\\")
         pairs.append(f"{name}={value}")
     return "; ".join(pairs) or None
 
