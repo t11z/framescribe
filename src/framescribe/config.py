@@ -48,6 +48,9 @@ class Limits(BaseModel):
     frames_per_call: int = 8
     frame_max_edge: int = 1024
     max_video_height: int = 720
+    images_per_response: int = 8  # carousel images inline in fetch_media
+    tool_calls_per_minute: int = 60
+    fetches_per_platform_per_hour: int = 30
 
 
 class CacheSettings(BaseModel):

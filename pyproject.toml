@@ -21,6 +21,12 @@ worker = [
     "starlette>=0.46",
     "uvicorn>=0.34",
 ]
+frontend = [
+    "jinja2>=3.1",
+    "mcp>=2.3",
+    "uvicorn>=0.34",
+    "webauthn>=2.5",
+]
 
 [project.scripts]
 framescribe-probe = "framescribe.worker.fetch.cli:main"

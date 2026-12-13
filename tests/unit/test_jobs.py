@@ -26,10 +26,30 @@ pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg m
 def media_dir(tmp_path_factory):
     d = tmp_path_factory.mktemp("srv")
     subprocess.run(
-        ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
-         "testsrc=duration=6:size=640x360:rate=25", "-f", "lavfi", "-i",
-         "sine=frequency=440:duration=6", "-shortest", "-c:v", "libx264", "-pix_fmt",
-         "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(d / "v.mp4")],
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=6:size=640x360:rate=25",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=6",
+            "-shortest",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-movflags",
+            "+faststart",
+            str(d / "v.mp4"),
+        ],
         check=True,
     )
     img = Image.new("RGB", (2000, 1000), "blue")
@@ -57,21 +77,39 @@ class FakeAdapter(FetchAdapter):
         self.downloads = []
 
     def _video_probe(self, duration=6.0):
-        stream = StreamRef(url=f"{self.base}/v.mp4", headers={}, has_video=True, has_audio=True,
-                           filesize=self.filesize)
+        stream = StreamRef(
+            url=f"{self.base}/v.mp4",
+            headers={},
+            has_video=True,
+            has_audio=True,
+            filesize=self.filesize,
+        )
         return ProbeResult(
-            metadata=MediaMetadata(platform=Platform.YOUTUBE, source_url="u", platform_id="x",
-                                   kind=MediaKind.VIDEO, duration=duration),
-            subtitle=SubtitleTrack("en", "srt", f"{self.base}/s.srt", False) if self.subtitle else None,
-            video_stream=stream, audio_stream=stream, combined_stream=stream,
+            metadata=MediaMetadata(
+                platform=Platform.YOUTUBE,
+                source_url="u",
+                platform_id="x",
+                kind=MediaKind.VIDEO,
+                duration=duration,
+            ),
+            subtitle=SubtitleTrack("en", "srt", f"{self.base}/s.srt", False)
+            if self.subtitle
+            else None,
+            video_stream=stream,
+            audio_stream=stream,
+            combined_stream=stream,
         )
 
     def probe(self, url, ctx, hint=None):
         self.probes += 1
         if self.items:
             p = ProbeResult(
-                metadata=MediaMetadata(platform=Platform.YOUTUBE, source_url="u", platform_id="c",
-                                       kind=MediaKind.CAROUSEL),
+                metadata=MediaMetadata(
+                    platform=Platform.YOUTUBE,
+                    source_url="u",
+                    platform_id="c",
+                    kind=MediaKind.CAROUSEL,
+                ),
                 items=[ImageItem(1, f"{self.base}/i.png"), VideoItem(2, self._video_probe())],
             )
             return p
@@ -112,7 +150,9 @@ def make_runner(tmp_path, monkeypatch, adapter, sliding=1800):
 
 
 def req(**kw):
-    base = dict(media_id="m1", url="https://www.youtube.com/watch?v=aaaaaaaaaaa", platform="youtube")
+    base = dict(
+        media_id="m1", url="https://www.youtube.com/watch?v=aaaaaaaaaaa", platform="youtube"
+    )
     base.update(kw)
     return base
 
@@ -129,7 +169,9 @@ def test_fetch_with_subtitles_caches_short_file(tmp_path, monkeypatch, server, m
     assert not any((tmp_path / "work").iterdir())  # job dir cleaned
 
 
-def test_fetch_without_subtitles_transcribes_from_cached_file(tmp_path, monkeypatch, server, media_dir):
+def test_fetch_without_subtitles_transcribes_from_cached_file(
+    tmp_path, monkeypatch, server, media_dir
+):
     adapter = FakeAdapter(server, media_dir, subtitle=False)
     runner, cache, backend = make_runner(tmp_path, monkeypatch, adapter)
     res = runner.fetch(FetchRequest(**req()))

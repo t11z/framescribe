@@ -16,8 +16,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         Handler.seen = {"path": self.path, "auth": self.headers.get("Authorization"), "body": body}
-        out = json.dumps({"language": "german", "segments": [
-            {"start": 0.0, "end": 1.5, "text": " Hallo "}, {"start": 1.5, "end": 2.0, "text": " "}]})
+        out = json.dumps(
+            {
+                "language": "german",
+                "segments": [
+                    {"start": 0.0, "end": 1.5, "text": " Hallo "},
+                    {"start": 1.5, "end": 2.0, "text": " "},
+                ],
+            }
+        )
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -66,7 +73,10 @@ def test_chain_falls_back(tmp_path):
 
 def test_build_chain_order():
     chain = build_chain(
-        [TranscriptionBackend(kind="openai", base_url="http://gpu:8000/v1"), TranscriptionBackend()],
+        [
+            TranscriptionBackend(kind="openai", base_url="http://gpu:8000/v1"),
+            TranscriptionBackend(),
+        ],
         EgressSettings(proxy="http://egress:3128"),
     )
     assert [b.name for b in chain] == ["http://gpu:8000/v1", "local"]
