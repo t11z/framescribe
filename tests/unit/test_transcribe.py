@@ -81,3 +81,71 @@ def test_build_chain_order():
     )
     assert [b.name for b in chain] == ["http://gpu:8000/v1", "local"]
     assert chain[0].proxy == "http://egress:3128"
+
+
+def test_local_whisper_passes_decoded_samples(monkeypatch, tmp_path):
+    """faster-whisper gets a float32 array, never a path (its PyAV decoding breaks)."""
+    import numpy as np
+
+    from framescribe.worker import transcribe as tr
+
+    seen = {}
+
+    class Seg:
+        start, end, text = 0.0, 1.234, " Hallo "
+
+    class Info:
+        language = "de"
+
+    class Model:
+        def transcribe(self, audio, **kw):
+            seen["audio"] = audio
+            return iter([Seg()]), Info()
+
+    monkeypatch.setattr(tr, "decode_pcm", lambda p: np.zeros(1600, dtype="<f4").tobytes())
+    lw = tr.LocalWhisper(TranscriptionBackend())
+    monkeypatch.setattr(lw, "_model", lambda: Model())
+    res = lw.transcribe(tmp_path / "a.wav", None)
+    assert isinstance(seen["audio"], np.ndarray) and seen["audio"].dtype == np.float32
+    assert seen["audio"].size == 1600
+    assert res.language == "de" and [s.text for s in res.segments] == ["Hallo"]
+
+
+def test_local_whisper_empty_audio(monkeypatch, tmp_path):
+    from framescribe.worker import transcribe as tr
+
+    monkeypatch.setattr(tr, "decode_pcm", lambda p: b"")
+    lw = tr.LocalWhisper(TranscriptionBackend())
+    monkeypatch.setattr(lw, "_model", lambda: pytest.fail("model must not run"))
+    assert lw.transcribe(tmp_path / "a.wav", None).segments == []
+
+
+def test_decode_pcm_with_ffmpeg(tmp_path):
+    import shutil
+    import subprocess
+
+    import numpy as np
+
+    from framescribe.worker.media import decode_pcm
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    src = tmp_path / "tone.m4a"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=f=440:d=1:r=44100",
+            "-ac",
+            "2",
+            str(src),
+        ],
+        check=True,
+    )
+    samples = np.frombuffer(decode_pcm(src), dtype="<f4")
+    assert 15000 < samples.size < 17500  # ~1 s at 16 kHz, encoder padding allowed
+    assert 0.1 < float(np.abs(samples).max()) <= 1.0

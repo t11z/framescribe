@@ -153,6 +153,34 @@ def extract_audio(source: Path, dest: Path, timeout: float = 600.0) -> Path:
     return dest
 
 
+def decode_pcm(source: Path, timeout: float = 600.0) -> bytes:
+    """Decode to raw 16 kHz mono float32 samples (little endian), as Whisper expects them.
+
+    Decoding here instead of in faster-whisper keeps the transcription independent of
+    the PyAV API, which faster-whisper calls with arguments newer PyAV releases reject.
+    """
+    return _run_checked(
+        [
+            FFMPEG,
+            "-nostdin",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(source),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            "-f",
+            "f32le",
+            "-",
+        ],
+        timeout,
+    )
+
+
 def _run_checked(args: list[str], timeout: float) -> bytes:
     try:
         return _run(args, timeout)
