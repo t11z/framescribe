@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in framescribe does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a single post or platform that stopped working, use
+        the "Platform breakage" template instead. Never paste cookies, tokens or setup
+        codes.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. docker compose up -d
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image tag or commit, e.g. `ghcr.io/t11z/framescribe:0.2.0`.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - frontend (MCP, OAuth, admin page)
+        - worker (fetch, transcription, frames)
+        - egress proxy
+        - deployment (compose, images)
+        - documentation or skill
+        - not sure
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      description: Which client and version, if relevant.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines with secrets, hostnames and addresses removed.
+      render: text

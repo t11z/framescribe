@@ -1,0 +1,51 @@
+name: Platform breakage
+description: Posts from YouTube, Instagram or TikTok no longer fetch or transcribe.
+labels: ["platform"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Platforms change often. Before reporting, update to the latest image: it carries
+        the newest yt-dlp and gallery-dl. Use public posts only and never paste cookies.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - YouTube
+        - Instagram
+        - TikTok
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Public example URL
+    validations:
+      required: true
+  - type: input
+    id: error
+    attributes:
+      label: Error code
+      description: The `error` value from `fetch_media`, e.g. `login_required` or `unavailable`.
+  - type: textarea
+    id: probe
+    attributes:
+      label: Probe output
+      description: |
+        Output of `docker compose exec worker framescribe-probe <url> --proxy http://egress:3128`,
+        with addresses removed.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image tag or commit.
+    validations:
+      required: true
+  - type: checkboxes
+    id: session
+    attributes:
+      label: Session
+      options:
+        - label: A platform session is imported on the admin page and shows as valid.

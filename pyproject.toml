@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Self-hosted MCP server that turns video and image posts into timestamped transcripts and keyframes"
 readme = "README.md"
 requires-python = ">=3.13"
-license = { text = "TBD" }
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
