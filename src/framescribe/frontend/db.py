@@ -58,6 +58,50 @@ MIGRATIONS: list[str] = [
         last_error_at REAL
     );
     """,
+    # 2: authentication
+    """
+    CREATE TABLE auth_state (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );
+    CREATE TABLE passkeys (
+        credential_id TEXT PRIMARY KEY,   -- base64url
+        public_key BLOB NOT NULL,
+        sign_count INTEGER NOT NULL,
+        transports TEXT,
+        name TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        last_used_at REAL
+    );
+    CREATE TABLE web_sessions (
+        token_hash TEXT PRIMARY KEY,
+        created_at REAL NOT NULL,
+        expires_at REAL NOT NULL
+    );
+    CREATE TABLE oauth_tokens (
+        token_hash TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,               -- code | access | refresh
+        client_id TEXT NOT NULL,
+        family TEXT NOT NULL,             -- one authorization; rotation keeps it
+        scopes TEXT NOT NULL,
+        resource TEXT,
+        data TEXT,                        -- JSON: PKCE and redirect for codes
+        created_at REAL NOT NULL,
+        expires_at REAL NOT NULL,
+        used_at REAL                      -- refresh tokens: rotated away
+    );
+    CREATE INDEX oauth_tokens_family ON oauth_tokens(family);
+    CREATE TABLE gateway_access (
+        id TEXT PRIMARY KEY,              -- client_id for client credentials
+        kind TEXT NOT NULL,               -- client_credentials | static_token
+        name TEXT NOT NULL,
+        secret_hash TEXT NOT NULL,
+        allowed_networks TEXT,            -- JSON list of CIDRs (static tokens)
+        created_at REAL NOT NULL,
+        rotated_at REAL,
+        last_used_at REAL
+    );
+    """,
 ]
 
 

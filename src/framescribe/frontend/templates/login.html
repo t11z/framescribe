@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Log in</h1>
+<p>Log in with the owner passkey.</p>
+<p><button data-action="authenticate" data-endpoint="/auth/login" data-next="{{ next }}">Log in with passkey</button></p>
+{% endblock %}

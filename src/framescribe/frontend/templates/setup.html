@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Set up the owner passkey</h1>
+<p>No passkey is registered yet. Enter the setup code from the server log and register a passkey for this server ({{ rp_id }}). The code works once; after the first passkey this page is gone.</p>
+<label for="setup-code">Setup code</label>
+<input id="setup-code" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX">
+<label for="passkey-name">Name of this passkey</label>
+<input id="passkey-name" value="first passkey">
+<p><button data-action="register" data-endpoint="/auth/setup">Register passkey</button></p>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}<p class="bad">{{ error }}</p>{% endif %}
+{% if new_secret %}
+<h2>New credentials – shown once</h2>
+{% if new_secret.kind == "client_credentials" %}
+<p>OAuth client credentials. Token endpoint: <code>{{ new_secret.token_url }}</code>, grant type <code>client_credentials</code>, client authentication <code>client_secret_basic</code> or <code>client_secret_post</code>.</p>
+<p>Client ID</p><p class="secret">{{ new_secret.id }}</p>
+<p>Client secret</p><p class="secret">{{ new_secret.secret }}</p>
+{% else %}
+<p>Static bearer token, accepted only from the networks you listed.</p>
+<p class="secret">{{ new_secret.secret }}</p>
+{% endif %}
+{% endif %}
+
+<p class="muted">MCP endpoint: <code>{{ mcp_url }}</code></p>
+
+<h2 id="status">Status</h2>
+<table>
+<tr><th>Egress</th><td>{% if health %}{% if health.egress_ok %}<span class="ok">reachable</span>{% else %}<span class="bad">not reachable</span>{% endif %} ({{ health.egress_mode }}){% else %}<span class="bad">worker not reachable</span>{% endif %}</td></tr>
+{% if health %}<tr><th>Working cache</th><td>{{ health.cache.entries }} entries, {{ (health.cache.bytes / 1048576) | round(1) }} MB, {{ health.cache.hits }} hits / {{ health.cache.misses }} misses; {{ health.busy_jobs }} jobs running</td></tr>{% endif %}
+<tr><th>Stored</th><td>{{ counts.media }} media, {{ counts.frames }} images</td></tr>
+</table>
+
+<h2 id="sessions">Platform sessions</h2>
+<p class="muted">Import a browser session as Netscape <code>cookies.txt</code> export, ideally of a secondary account. Instagram and TikTok usually need one; YouTube works without.</p>
+<table>
+<tr><th>Platform</th><th>State</th><th>Expires</th><th>Last success</th><th>Last error</th></tr>
+{% for s in sessions %}
+<tr><td>{{ s.platform }}</td><td class="{{ 'ok' if s.state == 'valid' else 'bad' if s.state != 'missing' else 'muted' }}">{{ s.state }}</td><td>{{ s.expires }}</td><td>{{ s.last_success }}</td><td>{{ s.last_error }}</td></tr>
+{% endfor %}
+</table>
+<form method="post" action="/admin/sessions" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row">
+<div><label for="platform">Platform</label><select id="platform" name="platform">{% for s in sessions %}<option>{{ s.platform }}</option>{% endfor %}</select></div>
+<div><label for="file">cookies.txt</label><input id="file" type="file" name="file" accept=".txt,text/plain"></div>
+</div>
+<label for="cookies">…or paste</label><textarea id="cookies" name="cookies" autocomplete="off" spellcheck="false"></textarea>
+<p><button>Save session</button> <button class="danger" name="delete" value="1">Remove session</button></p>
+</form>
+
+<h2 id="limits">Limits</h2>
+<form method="post" action="/admin/limits">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<table>
+{% for key, label, value, overridden in limit_fields %}
+<tr><td><label for="{{ key }}">{{ label }}</label></td><td><input id="{{ key }}" name="{{ key }}" value="{{ value }}" inputmode="decimal">{% if overridden %}<span class="muted">changed here</span>{% endif %}</td></tr>
+{% endfor %}
+</table>
+<p><button>Save limits</button> <button class="secondary" name="reset" value="1">Back to configuration file</button></p>
+</form>
+
+<h2 id="access">Access</h2>
+<h3>Connected clients</h3>
+<table>
+<tr><th>Client</th><th>Since</th><th>Valid until</th><th></th></tr>
+{% for g in grants %}
+<tr><td>{{ g.client_id }}</td><td>{{ g.since }}</td><td>{{ g.until }}</td><td><form class="inline" method="post" action="/admin/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="revoke_grant"><input type="hidden" name="family" value="{{ g.family }}"><button class="danger">Revoke</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="muted">none</td></tr>{% endfor %}
+</table>
+
+<h3>Gateway access</h3>
+<p class="muted">For an AI or MCP gateway in front of this server. Off until you create one.</p>
+<table>
+<tr><th>Name</th><th>Kind</th><th>ID</th><th>Networks</th><th>Last used</th><th></th></tr>
+{% for g in gateways %}
+<tr><td>{{ g.name }}</td><td>{{ g.kind }}</td><td><code>{{ g.id }}</code></td><td>{{ g.allowed_networks | join(", ") }}</td><td>{{ g.last_used }}</td>
+<td><form class="inline" method="post" action="/admin/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ g.id }}"><button class="secondary" name="action" value="rotate_gateway">Rotate</button> <button class="danger" name="action" value="delete_gateway">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="muted">none</td></tr>{% endfor %}
+</table>
+<form method="post" action="/admin/access">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="create_gateway">
+<div class="row">
+<div><label for="gw-name">Name</label><input id="gw-name" name="name" required></div>
+<div><label for="gw-kind">Kind</label><select id="gw-kind" name="kind"><option value="client_credentials">OAuth client credentials</option><option value="static_token">Static token (network-bound)</option></select></div>
+</div>
+<label for="gw-net">Allowed networks for a static token (CIDR, space separated)</label><input id="gw-net" name="networks" placeholder="203.0.113.10/32">
+<p><button>Create</button></p>
+</form>
+
+<h3 id="passkeys">Passkeys</h3>
+<table>
+<tr><th>Name</th><th>Created</th><th>Last used</th><th></th></tr>
+{% for p in passkeys %}
+<tr><td>{{ p.name }}</td><td>{{ p.created }}</td><td>{{ p.last_used }}</td><td><form class="inline" method="post" action="/admin/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete_passkey"><input type="hidden" name="id" value="{{ p.id }}"><button class="danger">Remove</button></form></td></tr>
+{% endfor %}
+</table>
+<label for="passkey-name">Name for an additional passkey</label><input id="passkey-name" value="backup passkey">
+<p><button data-action="register" data-endpoint="/auth/passkeys">Add passkey</button></p>
+{% endblock %}

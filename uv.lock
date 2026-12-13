@@ -526,6 +526,7 @@ dependencies = [
 frontend = [
     { name = "jinja2" },
     { name = "mcp" },
+    { name = "python-multipart" },
     { name = "uvicorn" },
     { name = "webauthn" },
 ]
@@ -556,6 +557,7 @@ requires-dist = [
     { name = "pillow", marker = "extra == 'worker'", specifier = ">=11" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
+    { name = "python-multipart", marker = "extra == 'frontend'", specifier = ">=0.0.20" },
     { name = "starlette", marker = "extra == 'worker'", specifier = ">=0.46" },
     { name = "uvicorn", marker = "extra == 'frontend'", specifier = ">=0.34" },
     { name = "uvicorn", marker = "extra == 'worker'", specifier = ">=0.34" },

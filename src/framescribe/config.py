@@ -86,6 +86,29 @@ class TranscriptionBackend(BaseModel):
         return self
 
 
+class AuthConfig(BaseModel):
+    # WebAuthn relying party id; defaults to the host of public_url. Passkeys are bound to
+    # it, so fix the domain before registering the first passkey.
+    rp_id: str | None = None
+    # Hosts allowed to serve Client ID Metadata Documents (client_id is an https URL).
+    cimd_hosts: list[str] = Field(default_factory=lambda: ["claude.ai"])
+    # Redirect URIs a client may use. Loopback redirects (any port) can be allowed too.
+    redirect_uris: list[str] = Field(
+        default_factory=lambda: ["https://claude.ai/api/mcp/auth_callback"]
+    )
+    allow_loopback_redirects: bool = True
+    access_token_minutes: int = 60
+    refresh_token_days: int = 30
+    web_session_hours: int = 12
+    # Any new value deletes all passkeys and issued tokens at the next start and prints a
+    # new setup code. The value is remembered, so the reset happens once.
+    reset: str | None = None
+    # Reverse proxies whose X-Forwarded-For is trusted (for the gateway network check).
+    trusted_proxies: list[str] = Field(
+        default_factory=lambda: ["127.0.0.1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+    )
+
+
 class WorkerSettings(BaseModel):
     socket: Path = Path("/run/framescribe/worker.sock")
     workdir: Path = Path("/work")
@@ -109,7 +132,17 @@ class Settings(BaseSettings):
         default_factory=lambda: [TranscriptionBackend()]
     )
     worker: WorkerSettings = Field(default_factory=WorkerSettings)
+    auth: AuthConfig = Field(default_factory=AuthConfig)
+    # Extra Host header values accepted on the MCP endpoint (e.g. a gateway's upstream name).
+    extra_hosts: list[str] = Field(default_factory=list)
+    listen_host: str = "0.0.0.0"  # noqa: S104 - inside the container network
+    listen_port: int = 8000
     log_level: str = "INFO"
+
+    @property
+    def mcp_url(self) -> str:
+        """Canonical resource URL: what the user enters in the client."""
+        return self.public_url.rstrip("/") + "/mcp"
 
     @classmethod
     def settings_customise_sources(
