@@ -8,3 +8,5 @@ dist/
 /data/
 .env
 cookies*.txt
+/probe-out/
+framescribe-probe-*/

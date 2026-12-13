@@ -1,6 +1,7 @@
 import io
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -95,3 +96,27 @@ def test_cookie_conversion():
         "#HttpOnly_.tiktok.com\tTRUE\t/\tTRUE\t2000000000\ttt_csrf\txyz\n"
     )
     assert _cookies_dict(text) == {"sessionid": "abc", "tt_csrf": "xyz"}
+
+
+def test_grab_frame_nothing_written_is_invalid_request(monkeypatch):
+    # ffmpeg 7+ exits non-zero when a seek lands behind the end.
+    def fake_run(*a, **kw):
+        return subprocess.CompletedProcess(
+            a, 234, b"", b"Output file is empty, nothing was written"
+        )
+
+    monkeypatch.setattr(media.subprocess, "run", fake_run)
+    with pytest.raises(FramescribeError) as exc:
+        media.grab_frame(Path("x.mp4"), 99, max_edge=640)
+    assert exc.value.code is ErrorCode.INVALID_REQUEST
+
+
+def test_missing_binaries_do_not_crash(monkeypatch, tmp_path):
+    def missing(*a, **kw):
+        raise FileNotFoundError("ffmpeg")
+
+    monkeypatch.setattr(media.subprocess, "run", missing)
+    assert media.media_duration(tmp_path / "a.wav") is None
+    with pytest.raises(FramescribeError) as exc:
+        media.extract_audio(tmp_path / "a.mp4", tmp_path / "a.wav")
+    assert exc.value.code is ErrorCode.FETCH_FAILED

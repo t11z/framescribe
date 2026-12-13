@@ -1,8 +1,8 @@
 """Instagram: reels and video posts via yt-dlp, image posts and carousels via both tools.
 
 yt-dlp returns carousels as playlists; video entries carry formats, image entries carry
-only thumbnails. Single-image posts make yt-dlp fail ("There is no video in this post"),
-those go to gallery-dl.
+only thumbnails. For /p/ posts the "no formats" error is suppressed, so image posts come
+back as thumbnails without a login. gallery-dl is the fallback when that fails.
 """
 
 from __future__ import annotations
@@ -22,15 +22,31 @@ class InstagramAdapter(FetchAdapter):
     platform = Platform.INSTAGRAM
 
     def probe(self, url: str, ctx: FetchContext, hint: str | None = None) -> ProbeResult:
+        post = "/p/" in url
+        extra = {"ignore_no_formats_error": True} if post else {}
         try:
-            info = ytdlp.extract(url, ctx)
+            info = ytdlp.extract(url, ctx, **extra)
         except FramescribeError as exc:
-            if exc.code is ErrorCode.UNAVAILABLE and "/p/" in url:
+            if post and exc.code in (ErrorCode.UNAVAILABLE, ErrorCode.FETCH_FAILED):
                 return self._probe_gallery(url, ctx)
             raise
         if info.get("_type") == "playlist" or info.get("entries"):
             return self._probe_carousel(info, url, ctx)
+        if post and not info.get("formats") and not info.get("url"):
+            return self._probe_single_image(info, url, ctx)
         return ytdlp.video_probe(info, self, url, ctx)
+
+    def _probe_single_image(self, info: dict[str, Any], url: str, ctx: FetchContext) -> ProbeResult:
+        if info.get("duration"):
+            # A video post whose formats could not be read: not an image.
+            raise FramescribeError(ErrorCode.UNAVAILABLE, "video formats not available")
+        image = _best_thumbnail(info)
+        if not image:
+            return self._probe_gallery(url, ctx)
+        meta = metadata_from_info(info, self.platform, url, MediaKind.IMAGE)
+        meta.image_count = 1
+        items: list[ImageItem | VideoItem] = [ImageItem(index=1, url=image, headers=dict(_REFERER))]
+        return ProbeResult(metadata=meta, items=items, raw=info)
 
     def _probe_carousel(self, info: dict[str, Any], url: str, ctx: FetchContext) -> ProbeResult:
         entries = [e for e in (info.get("entries") or []) if e]

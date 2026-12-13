@@ -88,3 +88,15 @@ def test_choose_auto_original_never_translation():
 
 def test_choose_none():
     assert choose_track({"live_chat": _fmt("x")}, {"de": _fmt("de")}, "en", "de") is None
+
+
+def test_choose_auto_recognized_language_mismatch_is_not_trusted():
+    # Music-only video declared English, YouTube's recognizer guessed Arabic.
+    auto = {"ar-orig": _fmt("ar-orig"), "ar": _fmt("ar"), "en": _fmt("en-tr")}
+    assert choose_track({}, auto, "en", None) is None
+
+
+def test_choose_auto_orig_without_declared_language():
+    auto = {"de": _fmt("de-tr"), "fr-orig": _fmt("fr-orig"), "fr": _fmt("fr")}
+    t = choose_track({}, auto, None, None)
+    assert t.lang == "fr" and t.url.startswith("fr-orig")

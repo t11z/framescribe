@@ -15,16 +15,25 @@ from ..common.errors import ErrorCode, FramescribeError
 from .fetch.base import StreamRef
 
 FFMPEG = "ffmpeg"
+FFPROBE = "ffprobe"
 JPEG_QUALITY = 85
+
+
+class _NoOutput(Exception):
+    """ffmpeg ran fine but produced nothing (newer versions exit non-zero for that)."""
 
 
 def _run(args: list[str], timeout: float) -> bytes:
     try:
         proc = subprocess.run(args, capture_output=True, timeout=timeout, check=False)
+    except FileNotFoundError as exc:
+        raise FramescribeError(ErrorCode.FETCH_FAILED, f"{args[0]} is not installed") from exc
     except subprocess.TimeoutExpired as exc:
         raise FramescribeError(ErrorCode.FETCH_FAILED, "ffmpeg timed out") from exc
     if proc.returncode != 0:
         stderr = proc.stderr.decode("utf-8", "replace").lower()
+        if "nothing was written" in stderr or "output file is empty" in stderr:
+            raise _NoOutput
         if "proxy" in stderr or "connection refused" in stderr:
             raise FramescribeError(ErrorCode.EGRESS_UNAVAILABLE, "egress proxy not reachable")
         if "403" in stderr or "404" in stderr or "410" in stderr:
@@ -83,7 +92,10 @@ def grab_frame(
         "mjpeg",
         "pipe:1",
     ]
-    data = _run(args, timeout)
+    try:
+        data = _run(args, timeout)
+    except _NoOutput:
+        data = b""
     if not data:
         raise FramescribeError(ErrorCode.INVALID_REQUEST, f"no frame at {ts:.1f}s")
     return data
@@ -101,7 +113,7 @@ def grab_frames(
 
 def extract_audio(source: Path, dest: Path, timeout: float = 600.0) -> Path:
     """Convert to 16 kHz mono WAV, the input format of the transcription backends."""
-    _run(
+    _run_checked(
         [
             FFMPEG,
             "-nostdin",
@@ -125,11 +137,18 @@ def extract_audio(source: Path, dest: Path, timeout: float = 600.0) -> Path:
     return dest
 
 
+def _run_checked(args: list[str], timeout: float) -> bytes:
+    try:
+        return _run(args, timeout)
+    except _NoOutput as exc:
+        raise FramescribeError(ErrorCode.FETCH_FAILED, "ffmpeg produced no output") from exc
+
+
 def media_duration(source: Path, timeout: float = 30.0) -> float | None:
     try:
         proc = subprocess.run(
             [
-                "ffprobe",
+                FFPROBE,
                 "-v",
                 "error",
                 "-show_entries",
@@ -143,7 +162,7 @@ def media_duration(source: Path, timeout: float = 30.0) -> float | None:
             check=False,
         )
         return float(proc.stdout.decode().strip())
-    except (ValueError, subprocess.TimeoutExpired):
+    except (ValueError, OSError, subprocess.TimeoutExpired):
         return None
 
 

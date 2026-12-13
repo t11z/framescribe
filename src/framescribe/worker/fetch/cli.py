@@ -2,6 +2,7 @@
 
     framescribe-probe URL [--proxy http://egress:3128] [--cookies cookies.txt]
                           [--frames 3,12.5] [--download audio|video] [--out DIR]
+                          [--verbose]
 
 Prints metadata, the chosen subtitle track and the first transcript segments, and writes
 frames, images and downloads to ``--out``. Meant for the operator and for development; the
@@ -12,14 +13,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 import tempfile
+import traceback
 from pathlib import Path
 
 from ...common.errors import FramescribeError
 from ...common.platforms import classify_url
 from .. import media
-from . import adapter_for
+from . import adapter_for, ytdlp
 from .base import FetchContext
 from .http import get_bytes
 from .subtitles import parse
@@ -36,7 +39,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-edge", type=int, default=1024)
     ap.add_argument("--lang", help="preferred subtitle language")
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument(
+        "--verbose",
+        action="store_true",
+        help="show yt-dlp/gallery-dl messages and the underlying error (may contain URLs)",
+    )
     args = ap.parse_args(argv)
+    if args.verbose:
+        logging.basicConfig(level=logging.DEBUG, format="%(levelname)s %(name)s: %(message)s")
+        ytdlp.VERBOSE = True
 
     out = args.out or Path(tempfile.mkdtemp(prefix="framescribe-probe-"))
     out.mkdir(parents=True, exist_ok=True)
@@ -91,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
             }
         report["out"] = str(out)
     except FramescribeError as exc:
+        if args.verbose:
+            traceback.print_exception(exc)
         print(json.dumps({"error": exc.code.value, "message": exc.message}), file=sys.stderr)
         return 2
     print(json.dumps(report, indent=2, ensure_ascii=False, default=str))

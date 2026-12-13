@@ -22,20 +22,28 @@ from .subtitles import choose_track
 log = logging.getLogger(__name__)
 
 
+# Only the probe CLI turns this on; the service never logs yt-dlp output.
+VERBOSE = False
+
+
 class _SilentLogger:
     """yt-dlp messages may contain URLs and titles; operational logs must not (spec)."""
 
     def debug(self, msg: str) -> None:
-        pass
+        if VERBOSE:
+            log.debug(msg)
 
     def info(self, msg: str) -> None:
-        pass
+        if VERBOSE:
+            log.info(msg)
 
     def warning(self, msg: str) -> None:
-        pass
+        if VERBOSE:
+            log.warning(msg)
 
     def error(self, msg: str) -> None:
-        pass
+        if VERBOSE:
+            log.error(msg)
 
 
 def base_options(ctx: FetchContext, **extra: Any) -> dict[str, Any]:
@@ -63,9 +71,17 @@ def base_options(ctx: FetchContext, **extra: Any) -> dict[str, Any]:
     return opts
 
 
-def extract(url: str, ctx: FetchContext) -> dict[str, Any]:
+# The extraction only needs the format list; stream selection happens in select_streams.
+# A merge selection (video+audio) here leaves state in the info dict that makes a later
+# re-processing for download fail on YouTube (HTTP 403), so select a single format.
+EXTRACT_FORMAT = "ba/b/bv*"
+
+
+def extract(url: str, ctx: FetchContext, **extra: Any) -> dict[str, Any]:
+    opts = base_options(ctx, format=EXTRACT_FORMAT)
+    opts.update(extra)
     try:
-        with yt_dlp.YoutubeDL(base_options(ctx)) as ydl:
+        with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)
     except DownloadError as exc:
         raise classify_error(exc, ctx) from exc
@@ -78,7 +94,9 @@ def download_info(info: dict[str, Any], ctx: FetchContext, fmt: str) -> Path:
     """Download one format selection for an already extracted info dict.
 
     Re-uses the extraction, so the platform page is not requested again; only the media
-    URLs are fetched (and they are bound to the egress IP that resolved them).
+    URLs are fetched (and they are bound to the egress IP that resolved them). If the
+    platform rejects the re-used URLs, the page is extracted once more and downloaded in
+    the same pass.
     """
     opts = base_options(ctx, format=fmt)
     if ctx.max_filesize:
@@ -87,7 +105,16 @@ def download_info(info: dict[str, Any], ctx: FetchContext, fmt: str) -> Path:
         with yt_dlp.YoutubeDL(opts) as ydl:
             result = ydl.process_ie_result(copy.deepcopy(info), download=True)
     except DownloadError as exc:
-        raise classify_error(exc, ctx) from exc
+        error = classify_error(exc, ctx)
+        page = info.get("webpage_url") or info.get("original_url")
+        if error.code not in (ErrorCode.FETCH_FAILED, ErrorCode.UNAVAILABLE) or not page:
+            raise error from exc
+        log.info("re-using the extraction failed (%s), extracting again", error.code.value)
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                result = ydl.extract_info(page, download=True)
+        except DownloadError as exc2:
+            raise classify_error(exc2, ctx) from exc2
     downloads = (result or {}).get("requested_downloads") or []
     for d in downloads:
         path = d.get("filepath") or d.get("_filename")
@@ -116,8 +143,31 @@ def _expiry(url: str) -> float | None:
     return None
 
 
+_COOKIE_ATTRS = {"domain", "path", "secure", "expires", "version", "httponly", "max-age"}
+
+
+def cookie_header(serialized: str | None) -> str | None:
+    """Turn yt-dlp's per-format ``cookies`` field into a ``Cookie`` request header.
+
+    yt-dlp serializes the cookies a stream URL needs (TikTok binds its CDN URLs to them)
+    as ``name=value; Domain=...; Path=...``. ffmpeg does not share yt-dlp's cookie jar,
+    so the pairs have to travel as a header.
+    """
+    if not serialized:
+        return None
+    pairs = []
+    for part in serialized.split(";"):
+        name, sep, value = part.strip().partition("=")
+        if not name or name.lower() in _COOKIE_ATTRS or not sep:
+            continue
+        pairs.append(f"{name}={value}")
+    return "; ".join(pairs) or None
+
+
 def _ref(f: dict[str, Any], info: dict[str, Any]) -> StreamRef:
     headers = dict(f.get("http_headers") or info.get("http_headers") or {})
+    if cookie := cookie_header(f.get("cookies") or info.get("cookies")):
+        headers["Cookie"] = cookie
     return StreamRef(
         url=f["url"],
         headers=headers,

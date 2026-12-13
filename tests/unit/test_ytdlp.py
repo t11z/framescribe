@@ -169,3 +169,30 @@ def test_extract_with_dead_proxy_fails_closed(tmp_path):
     with pytest.raises(Exception) as exc:
         ytdlp.extract("https://www.youtube.com/watch?v=dQw4w9WgXcQ", ctx)
     assert getattr(exc.value, "code", None) is ErrorCode.EGRESS_UNAVAILABLE
+
+
+def test_cookie_header_from_serialized_cookies():
+    raw = (
+        "ttwid=1%7Cabc; Domain=.tiktok.com; Path=/; Secure; Expires=1900000000; "
+        "tt_chain_token=xyz==; Domain=.tiktok.com; Path=/"
+    )
+    assert ytdlp.cookie_header(raw) == "ttwid=1%7Cabc; tt_chain_token=xyz=="
+    assert ytdlp.cookie_header(None) is None
+
+
+def test_stream_ref_carries_format_cookies():
+    info = {
+        "formats": [
+            {
+                "url": "https://v16.tiktokcdn.com/x?tk=tt_chain_token",
+                "vcodec": "h264",
+                "acodec": "aac",
+                "height": 720,
+                "protocol": "https",
+                "http_headers": {"User-Agent": "ua"},
+                "cookies": "tt_chain_token=t1; Domain=.tiktok.com; Path=/",
+            }
+        ]
+    }
+    video, _, _ = ytdlp.select_streams(info, 720)
+    assert video.headers == {"User-Agent": "ua", "Cookie": "tt_chain_token=t1"}

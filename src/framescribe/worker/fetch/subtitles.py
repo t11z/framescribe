@@ -66,11 +66,20 @@ def choose_track(
         if track := pick(manual, key, auto=False):
             return track
 
-    # YouTube marks the untranslated automatic track with an "-orig" suffix.
+    # YouTube marks the untranslated automatic track with an "-orig" suffix; every other
+    # automatic track is a machine translation of it. If the video declares a language
+    # and the recognized one differs (music-only videos get odd guesses), the captions
+    # are not trusted and local transcription takes over.
     orig_keys = [k for k in automatic if k.endswith("-orig")]
-    candidates = orig_keys + lang_keys(automatic, original_language)
-    if not original_language and not orig_keys and len(automatic) == 1:
-        candidates = list(automatic)
+    if orig_keys:
+        if original_language:
+            base = original_language.split("-")[0].lower()
+            orig_keys = [k for k in orig_keys if k.split("-")[0].lower() == base]
+        candidates = orig_keys
+    elif original_language:
+        candidates = lang_keys(automatic, original_language)
+    else:
+        candidates = list(automatic) if len(automatic) == 1 else []
     for key in candidates:
         if track := pick(automatic, key, auto=True):
             return SubtitleTrack(
