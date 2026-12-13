@@ -1,0 +1,109 @@
+# framescribe stack. Copy .env.example to .env and adjust; see docs/deployment.md.
+#
+#   docker compose up -d                       # direct egress from the egress container
+#   docker compose --profile tailscale up -d   # egress through a Tailscale sidecar
+#
+# TLS is not part of this file: put your reverse proxy in front of the frontend
+# (network "public", port 8000), or use the optional caddy profile.
+name: framescribe
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  frontend:
+    <<: *hardening
+    image: ${FRAMESCRIBE_IMAGE:-ghcr.io/t11z/framescribe}:${FRAMESCRIBE_VERSION:-latest}
+    command: ["framescribe-frontend"]
+    env_file: .env
+    environment:
+      FRAMESCRIBE_DATA_DIR: /data
+      FRAMESCRIBE_WORKER__SOCKET: /run/framescribe/worker.sock
+    volumes:
+      - ./data:/data
+      - worker-socket:/run/framescribe
+    tmpfs:
+      - /tmp:size=16m
+    expose: ["8000"]
+    networks: [public]
+    depends_on: [worker]
+
+  worker:
+    <<: *hardening
+    image: ${FRAMESCRIBE_WORKER_IMAGE:-ghcr.io/t11z/framescribe-worker}:${FRAMESCRIBE_VERSION:-latest}
+    env_file: .env
+    environment:
+      FRAMESCRIBE_WORKER__SOCKET: /run/framescribe/worker.sock
+      FRAMESCRIBE_WORKER__WORKDIR: /work
+      FRAMESCRIBE_CACHE__DIR: /cache
+      FRAMESCRIBE_EGRESS__PROXY: http://egress:3128
+    volumes:
+      - worker-socket:/run/framescribe
+    tmpfs:
+      - /work:size=${FRAMESCRIBE_WORK_SIZE:-1g},uid=10001,gid=10001,mode=0700
+      - /cache:size=${FRAMESCRIBE_CACHE_SIZE:-600m},uid=10001,gid=10001,mode=0700
+      - /tmp:size=64m
+    # Internal network only: the worker reaches nothing but the egress proxy.
+    networks: [internal]
+    mem_limit: ${FRAMESCRIBE_WORKER_MEMORY:-4g}
+    cpus: ${FRAMESCRIBE_WORKER_CPUS:-2}
+    pids_limit: 256
+    depends_on: [egress]
+
+  egress:
+    <<: *hardening
+    image: ${FRAMESCRIBE_IMAGE:-ghcr.io/t11z/framescribe}:${FRAMESCRIBE_VERSION:-latest}
+    command: ["framescribe-egress"]
+    environment:
+      FRAMESCRIBE_EGRESS_UPSTREAM: ${FRAMESCRIBE_EGRESS_UPSTREAM:-}
+      FRAMESCRIBE_EGRESS_ALLOW: ${FRAMESCRIBE_EGRESS_ALLOW:-}
+      FRAMESCRIBE_EGRESS_ALLOW_TARGETS: ${FRAMESCRIBE_EGRESS_ALLOW_TARGETS:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 3128), 3)"]
+      interval: 30s
+    networks: [internal, outside]
+    mem_limit: 256m
+
+  # Optional: own Tailscale node in userspace mode. Its outbound HTTP proxy uses the
+  # exit node set in TS_EXIT_NODE (mode C) and is the egress proxy's upstream:
+  # FRAMESCRIBE_EGRESS_UPSTREAM=http://tailscale:1055
+  tailscale:
+    profiles: [tailscale]
+    image: tailscale/tailscale:stable
+    hostname: ${TS_HOSTNAME:-framescribe-egress}
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY for the tailscale profile}
+      TS_USERSPACE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_OUTBOUND_HTTP_PROXY_LISTEN: 0.0.0.0:1055
+      TS_EXTRA_ARGS: ${TS_EXTRA_ARGS:-}
+    volumes:
+      - ./tailscale:/var/lib/tailscale
+    networks: [outside]
+    restart: unless-stopped
+
+  # Optional TLS termination if nothing else runs on 80/443.
+  caddy:
+    profiles: [caddy]
+    image: caddy:2
+    command: ["caddy", "reverse-proxy", "--from", "${FRAMESCRIBE_DOMAIN:?set FRAMESCRIBE_DOMAIN}", "--to", "frontend:8000"]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy-data:/data
+    networks: [public]
+    restart: unless-stopped
+
+networks:
+  internal:
+    internal: true
+  outside: {}
+  public:
+    name: ${FRAMESCRIBE_PUBLIC_NETWORK:-framescribe_public}
+    external: ${FRAMESCRIBE_PUBLIC_NETWORK_EXTERNAL:-false}
+
+volumes:
+  worker-socket: {}
+  caddy-data: {}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+{% if csrf %}<meta name="csrf" content="{{ csrf }}">{% endif %}
+<title>{{ title }} · framescribe</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/webauthn.js" defer></script>
+</head>
+<body>
+<main>
+<header><h1>framescribe</h1>{% if logged_in %}<form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">Log out</button></form>{% endif %}</header>
+{% block content %}{% endblock %}
+<p id="status" role="alert"></p>
+</main>
+</body>
+</html>

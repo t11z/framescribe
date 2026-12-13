@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+/data/
+.env
+cookies*.txt
+/probe-out/
+framescribe-probe-*/
