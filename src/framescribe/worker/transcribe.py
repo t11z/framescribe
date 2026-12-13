@@ -19,6 +19,7 @@ import httpx
 from ..common.errors import ErrorCode, FramescribeError
 from ..common.models import Segment
 from ..config import EgressSettings, TranscriptionBackend
+from .media import decode_pcm
 
 log = logging.getLogger(__name__)
 
@@ -65,9 +66,14 @@ class LocalWhisper:
             return self._models[key]
 
     def transcribe(self, audio: Path, language: str | None) -> Transcription:
+        import numpy as np
+
+        samples = np.frombuffer(decode_pcm(audio), dtype="<f4")
+        if not samples.size:
+            return Transcription([], None, self.name)
         model = self._model()
         segments_iter, info = model.transcribe(  # type: ignore[attr-defined]
-            str(audio),
+            samples,
             language=self.cfg.language or language,
             vad_filter=True,
             beam_size=5,
