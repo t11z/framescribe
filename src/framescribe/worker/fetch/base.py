@@ -29,7 +29,7 @@ class FetchContext:
     socket_timeout: float = 30.0
     max_height: int = 720  # resolution cap for video downloads and frame streams
     max_filesize: int | None = None  # bytes, for full downloads
-    js_runtimes: dict[str, dict] = field(default_factory=lambda: {"deno": {}})
+    js_runtimes: dict[str, dict] = field(default_factory=lambda: {"deno": {}, "node": {}})
     preferred_language: str | None = None
 
 
