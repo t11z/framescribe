@@ -1,0 +1,66 @@
+name: release-please
+
+# Releases from main with release-please and Conventional Commits.
+# release-please keeps a release PR open on main that bumps the version in pyproject.toml,
+# src/framescribe/__init__.py and uv.lock and updates CHANGELOG.md. Merging it creates the
+# tag v* and the GitHub release, then calls ci.yml with that tag to test it and publish the
+# container images. A tag created with GITHUB_TOKEN starts no workflow, hence the call.
+#
+# The release PR is opened with GITHUB_TOKEN as well, so GitHub starts no checks for it.
+# This workflow dispatches ci.yml on the PR branch as an early signal; for required checks,
+# close and reopen the release PR before merging it.
+#
+# Repository settings: Actions > General > "Allow GitHub Actions to create and approve
+# pull requests" must be on.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
+    permissions:
+      contents: write # release commits, tags, GitHub releases
+      pull-requests: write # the release PR
+      issues: write # release PR labels
+      actions: write # dispatch CI on the release PR
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Dispatch CI on the release PR
+        if: steps.rp.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_JSON: ${{ steps.rp.outputs.pr }}
+        run: |
+          branch="$(jq -r '.headBranchName' <<<"$PR_JSON")"
+          if [ -z "$branch" ] || [ "$branch" = "null" ]; then
+            echo "::error::release-please reported a PR without a head branch"
+            exit 1
+          fi
+          gh workflow run ci.yml --ref "$branch"
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}

@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
 {% if csrf %}<meta name="csrf" content="{{ csrf }}">{% endif %}
 <title>{{ title }} · framescribe</title>
+<link rel="icon" href="/static/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/webauthn.js" defer></script>
 </head>
 <body>
 <main>
-<header><h1>framescribe</h1>{% if logged_in %}<form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">Log out</button></form>{% endif %}</header>
+<header><span class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10.5" stroke="currentColor" stroke-width="2"/><circle cx="23.42" cy="8.58" r="3.6" fill="currentColor"/><circle cx="16" cy="16" r="2.2" fill="currentColor"/></svg>framescribe</span>{% if logged_in %}<form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">Log out</button></form>{% endif %}</header>
 {% block content %}{% endblock %}
 <p id="status" role="alert"></p>
 </main>

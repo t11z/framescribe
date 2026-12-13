@@ -1,0 +1,307 @@
+/* framescribe docs theme on Deep Field (https://github.com/t11z/deepfield, v1.1.0).
+   Dark is the default scheme (`slate`), light (`default`) is reached through the palette
+   toggle. framescribe carries tint B (cyan) as its accent. The fonts are served from
+   docs/assets/fonts (SIL OFL 1.1), so the site loads no font from a third party. */
+
+/* ==========================================================================
+   1. Fonts
+   ========================================================================== */
+
+@font-face { font-family: "Sora"; src: url("../assets/fonts/sora-latin-200-normal.woff2") format("woff2"); font-weight: 200; font-display: swap; }
+@font-face { font-family: "Sora"; src: url("../assets/fonts/sora-latin-300-normal.woff2") format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Sora"; src: url("../assets/fonts/sora-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../assets/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../assets/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../assets/fonts/hanken-grotesk-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../assets/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../assets/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  --df-font-display: "Sora", system-ui, sans-serif;
+  --md-text-font-family: "Hanken Grotesk", system-ui, sans-serif;
+  --md-code-font-family: "IBM Plex Mono", ui-monospace, monospace;
+  --df-radius-xs: 6px;
+  --df-radius-sm: 12px;
+  --df-radius-pill: 999px;
+}
+
+/* ==========================================================================
+   2. Palette — Deep Field tokens, mapped onto Material's custom properties
+   ========================================================================== */
+
+[data-md-color-scheme="slate"] {
+  --df-void: #040811;
+  --df-surface: #0a1120;
+  --df-glass: #ffffff0d;
+  --df-line: #d3deee33;
+  --df-line-strong: #d3deee73;
+  --df-ink: #f2f5fa;
+  --df-ink-soft: #c3ccdb;
+  --df-muted: #9aa7bd;
+  --df-accent: #7ccbe4;
+  --df-on-accent: #061022;
+  --df-ok: #7fe3c4;
+  --df-alert: #ff6b57;
+  --df-info: #8fc1ff;
+}
+
+[data-md-color-scheme="default"] {
+  --df-void: #f3f5f9;
+  --df-surface: #ffffff;
+  --df-glass: #0a11200a;
+  --df-line: #0a112024;
+  --df-line-strong: #0a11208c;
+  --df-ink: #0a1120;
+  --df-ink-soft: #2c3648;
+  --df-muted: #556178;
+  --df-accent: #006783;
+  --df-on-accent: #ffffff;
+  --df-ok: #0b7a5c;
+  --df-alert: #c2331f;
+  --df-info: #0859ac;
+}
+
+[data-md-color-scheme="slate"],
+[data-md-color-scheme="default"] {
+  --md-hue: 220;
+  --md-primary-fg-color: var(--df-accent);
+  --md-primary-fg-color--light: var(--df-accent);
+  --md-primary-fg-color--dark: var(--df-accent);
+  --md-primary-bg-color: var(--df-on-accent);
+  --md-primary-bg-color--light: var(--df-on-accent);
+  --md-accent-fg-color: var(--df-accent);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--df-accent) 14%, transparent);
+  --md-accent-bg-color: var(--df-on-accent);
+  --md-accent-bg-color--light: var(--df-on-accent);
+
+  --md-default-fg-color: var(--df-ink);
+  --md-default-fg-color--light: var(--df-ink-soft);
+  --md-default-fg-color--lighter: var(--df-muted);
+  --md-default-fg-color--lightest: var(--df-line);
+  --md-default-bg-color: var(--df-void);
+  --md-default-bg-color--light: var(--df-surface);
+  --md-default-bg-color--lighter: var(--df-surface);
+  --md-default-bg-color--lightest: var(--df-glass);
+
+  --md-typeset-color: var(--df-ink-soft);
+  --md-typeset-a-color: var(--df-ink);
+
+  --md-code-fg-color: var(--df-ink-soft);
+  --md-code-bg-color: var(--df-surface);
+  --md-code-bg-color--light: var(--df-surface);
+  --md-code-bg-color--lighter: var(--df-glass);
+  --md-code-hl-color: var(--df-accent);
+  --md-code-hl-color--light: color-mix(in srgb, var(--df-accent) 16%, transparent);
+
+  --md-typeset-mark-color: color-mix(in srgb, var(--df-accent) 28%, transparent);
+  --md-typeset-table-color: var(--df-line);
+  --md-typeset-table-color--light: var(--df-glass);
+  --md-typeset-kbd-color: var(--df-surface);
+  --md-typeset-kbd-accent-color: var(--df-glass);
+  --md-typeset-kbd-border-color: var(--df-line-strong);
+
+  --md-admonition-fg-color: var(--df-ink-soft);
+  --md-admonition-bg-color: var(--df-surface);
+
+  --md-footer-fg-color: var(--df-ink-soft);
+  --md-footer-fg-color--light: var(--df-muted);
+  --md-footer-fg-color--lighter: var(--df-muted);
+  --md-footer-bg-color: var(--df-void);
+  --md-footer-bg-color--dark: var(--df-void);
+
+  --md-shadow-z1: none;
+  --md-shadow-z2: none;
+  --md-shadow-z3: none;
+}
+
+/* ==========================================================================
+   3. Type
+   ========================================================================== */
+
+body { -webkit-font-smoothing: antialiased; }
+
+.md-typeset { font-size: 0.82rem; line-height: 1.65; }
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-header__title {
+  font-family: var(--df-font-display);
+  color: var(--df-ink);
+}
+
+.md-typeset h1 { font-weight: 200; font-size: 2.2rem; letter-spacing: -0.02em; line-height: 1.15; }
+.md-typeset h2 { font-weight: 300; font-size: 1.35rem; letter-spacing: -0.01em; margin-top: 2.2em; }
+.md-typeset h3 { font-weight: 400; font-size: 1.02rem; }
+.md-typeset h4 { font-weight: 600; color: var(--df-ink); }
+
+/* Labels: mono, uppercase, tracked — the Deep Field label style. */
+.md-nav__title,
+.md-typeset table:not([class]) th,
+.md-typeset figcaption,
+.md-footer__direction {
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--df-muted);
+}
+
+.md-typeset figcaption { text-transform: none; letter-spacing: 0; font-size: 0.66rem; max-width: 46rem; }
+
+.md-typeset a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--df-accent) 55%, transparent);
+  text-underline-offset: 0.2em;
+}
+.md-typeset a:hover,
+.md-typeset a:focus { color: var(--df-accent); text-decoration-color: var(--df-accent); }
+.md-typeset .headerlink { text-decoration: none; }
+
+/* ==========================================================================
+   4. Chrome — header, navigation, footer
+   ========================================================================== */
+
+.md-header,
+.md-tabs {
+  background: var(--df-void);
+  color: var(--df-ink);
+  border-bottom: 1px solid var(--df-line);
+  box-shadow: none;
+}
+.md-header--shadow { box-shadow: none; }
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg { height: 1.5rem; width: auto; }
+.md-header__title { font-weight: 300; font-size: 1rem; }
+
+.md-search__form {
+  background: var(--df-glass);
+  border: 1px solid var(--df-line);
+  border-radius: var(--df-radius-pill);
+}
+.md-search__form:hover { background: var(--df-glass); border-color: var(--df-line-strong); }
+.md-search__input { color: var(--df-ink); }
+.md-search__input::placeholder,
+.md-search__icon { color: var(--df-muted); }
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form { border-radius: var(--df-radius-sm) var(--df-radius-sm) 0 0; }
+.md-search__output { border-radius: 0 0 var(--df-radius-sm) var(--df-radius-sm); }
+
+.md-nav { font-size: 0.72rem; }
+.md-nav__link { color: var(--df-ink-soft); }
+.md-nav__link:hover,
+.md-nav__link:focus { color: var(--df-ink); }
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active { color: var(--df-accent); }
+.md-nav--primary .md-nav__item--section > .md-nav__link { font-weight: 400; font-family: var(--md-code-font-family); font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--df-muted); }
+
+.md-footer { border-top: 1px solid var(--df-line); }
+.md-footer-meta { background: var(--df-void); border-top: 1px solid var(--df-line); }
+.md-copyright { color: var(--df-muted); }
+
+/* ==========================================================================
+   5. Content blocks — rounded surfaces with hairlines, no shadows
+   ========================================================================== */
+
+.md-typeset code { border-radius: var(--df-radius-xs); padding: 0.1em 0.35em; border: 1px solid var(--df-line); }
+.md-typeset pre > code { border: 0; padding: 0.9em 1.1em; }
+.md-typeset .highlight,
+.md-typeset pre { border-radius: var(--df-radius-sm); }
+.md-typeset pre { border: 1px solid var(--df-line); background: var(--df-surface); }
+
+.md-typeset table:not([class]) {
+  border: 1px solid var(--df-line);
+  border-radius: var(--df-radius-sm);
+  background: var(--df-surface);
+  font-size: 0.72rem;
+  overflow: hidden;
+}
+.md-typeset table:not([class]) th { background: transparent; border-bottom: 1px solid var(--df-line); }
+.md-typeset table:not([class]) td { border-top: 1px solid var(--df-line); }
+.md-typeset table:not([class]) tr:hover { background: var(--df-glass); box-shadow: none; }
+
+.md-typeset .admonition,
+.md-typeset details {
+  border: 1px solid var(--df-line);
+  border-left: 1px solid var(--df-line);
+  border-radius: var(--df-radius-sm);
+  background: var(--df-surface);
+  box-shadow: none;
+  font-size: 0.76rem;
+}
+.md-typeset .admonition-title,
+.md-typeset summary {
+  background: transparent !important;
+  border: 0;
+  font-weight: 600;
+  color: var(--df-ink);
+}
+/* The icon becomes the Deep Field ring mark in the tone of the admonition. */
+.md-typeset .admonition-title::before,
+.md-typeset summary::before {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  background: transparent !important;
+  width: 0.5rem;
+  height: 0.5rem;
+  top: 0.78em;
+  left: 0.9rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--df-tone, var(--df-accent));
+}
+.md-typeset .note, .md-typeset .info, .md-typeset .abstract, .md-typeset .tip, .md-typeset .question, .md-typeset .example { --df-tone: var(--df-info); }
+.md-typeset .success { --df-tone: var(--df-ok); }
+.md-typeset .warning, .md-typeset .danger, .md-typeset .failure, .md-typeset .bug { --df-tone: var(--df-alert); }
+.md-typeset .warning, .md-typeset .danger, .md-typeset .failure, .md-typeset .bug { border-color: color-mix(in srgb, var(--df-alert) 40%, transparent); }
+
+.md-typeset .md-button {
+  border-radius: var(--df-radius-pill);
+  border: 1px solid var(--df-line-strong);
+  color: var(--df-ink);
+  font-weight: 500;
+  padding: 0.45em 1.2em;
+}
+.md-typeset .md-button--primary,
+.md-typeset .md-button:hover { background: var(--df-accent); border-color: var(--df-accent); color: var(--df-on-accent); }
+
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid.cards > ol > li,
+.md-typeset .grid > .card {
+  border: 1px solid var(--df-line);
+  border-radius: var(--df-radius-sm);
+  background: var(--df-surface);
+  box-shadow: none;
+  transition: border-color 160ms ease;
+}
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid.cards > ol > li:hover,
+.md-typeset .grid > .card:hover { border-color: var(--df-line-strong); box-shadow: none; }
+.md-typeset .grid.cards .twemoji { color: var(--df-accent); }
+
+.md-typeset figure img {
+  border: 1px solid var(--df-line);
+  border-radius: var(--df-radius-sm);
+}
+
+.md-typeset hr { border-bottom: 1px solid var(--df-line); }
+
+.md-clipboard { color: var(--df-muted); }
+.md-clipboard:hover { color: var(--df-accent); }
+
+.md-top {
+  background: var(--df-surface);
+  border: 1px solid var(--df-line);
+  border-radius: var(--df-radius-pill);
+  box-shadow: none;
+  color: var(--df-ink);
+}
+
+/* Mermaid diagrams take the theme's colours instead of Material's defaults. */
+.mermaid {
+  --md-mermaid-font-family: var(--md-text-font-family);
+  --md-mermaid-edge-color: var(--df-muted);
+  --md-mermaid-node-bg-color: var(--df-surface);
+  --md-mermaid-node-fg-color: var(--df-ink);
+  --md-mermaid-label-bg-color: var(--df-void);
+  --md-mermaid-label-fg-color: var(--df-ink-soft);
+}
