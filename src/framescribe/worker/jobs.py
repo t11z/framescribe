@@ -227,11 +227,14 @@ class JobRunner:
             if entry is not None:
                 source = entry.file or entry.stream
             reprobed = False
+            fresh: tuple[FetchAdapter, ProbeResult] | None = None
+            downloaded = False
             out: list[FrameOut] = []
             for ts in req.timestamps:
-                for attempt in range(2):
+                for _attempt in range(3):
                     if source is None:
-                        source = self._resolve_stream(req, ctx)
+                        fresh = self._resolve_stream(req, ctx)
+                        source = fresh[1].video_stream
                         reprobed = True
                     try:
                         jpeg = media.grab_frame(
@@ -240,20 +243,35 @@ class JobRunner:
                         out.append(FrameOut(timestamp=ts, jpeg_b64=base64.b64encode(jpeg).decode()))
                         break
                     except FramescribeError as exc:
-                        stale = exc.code is ErrorCode.UNAVAILABLE and isinstance(source, StreamRef)
-                        if stale and not reprobed and attempt == 0:
+                        if exc.code is ErrorCode.EGRESS_UNAVAILABLE:
+                            raise
+                        rejected = exc.code is ErrorCode.UNAVAILABLE and isinstance(
+                            source, StreamRef
+                        )
+                        if rejected and not reprobed:
+                            # Expired or bound to an older egress IP: resolve once more.
                             self.cache.forget(req.media_id)
                             source = None
                             continue
-                        if exc.code is ErrorCode.EGRESS_UNAVAILABLE:
-                            raise
+                        if rejected and not downloaded:
+                            # Some streams refuse direct reads but download fine through
+                            # the platform tool; fetch the capped file once instead.
+                            downloaded = True
+                            if fresh is None:
+                                fresh = self._resolve_stream(req, ctx)
+                            file = self._download_for_frames(req.media_id, *fresh, ctx)
+                            if file is not None:
+                                source = file
+                                continue
                         out.append(FrameOut(timestamp=ts, error=exc.code.value))
                         break
             return FramesResponse(frames=out)
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
-    def _resolve_stream(self, req: FramesRequest, ctx: FetchContext) -> StreamRef:
+    def _resolve_stream(
+        self, req: FramesRequest, ctx: FetchContext
+    ) -> tuple[FetchAdapter, ProbeResult]:
         adapter = adapter_for(req.platform)
         probe = adapter.probe(req.url, ctx, req.hint)
         if req.item_index is not None:
@@ -264,7 +282,23 @@ class JobRunner:
         if probe.video_stream is None:
             raise FramescribeError(ErrorCode.UNAVAILABLE, "no video stream")
         self.cache.put_stream(req.media_id, probe.video_stream)
-        return probe.video_stream
+        return adapter, probe
+
+    def _download_for_frames(
+        self, media_id: str, adapter: FetchAdapter, probe: ProbeResult, ctx: FetchContext
+    ) -> Path | None:
+        """Download the capped video; cached if it fits, else used for this call only."""
+        ctx.max_filesize = self.cache.entry_max_bytes
+        try:
+            path = adapter.download(probe, ctx, audio_only=False)
+        except FramescribeError as exc:
+            if exc.code in (ErrorCode.TOO_LONG, ErrorCode.UNAVAILABLE, ErrorCode.FETCH_FAILED):
+                return None
+            raise
+        finally:
+            ctx.max_filesize = None
+        self.cache.forget(media_id)
+        return self.cache.put_file(media_id, path) or path
 
     def forget(self, media_ids: list[str]) -> int:
         removed = 0

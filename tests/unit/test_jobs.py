@@ -1,4 +1,5 @@
 import base64
+import dataclasses
 import functools
 import http.server
 import io
@@ -241,3 +242,26 @@ def test_no_egress_fails_closed(tmp_path, monkeypatch, server, media_dir):
     with pytest.raises(FramescribeError) as exc:
         runner.fetch(FetchRequest(**req()))
     assert exc.value.code is ErrorCode.EGRESS_UNAVAILABLE
+
+
+class RejectingStreamAdapter(FakeAdapter):
+    """Stream URL is refused for direct reads (as some YouTube streams are)."""
+
+    def _video_probe(self, duration=6.0):
+        p = super()._video_probe(duration)
+        p.video_stream = dataclasses.replace(p.video_stream, url=f"{self.base}/gone.mp4")
+        return p
+
+
+def test_frames_fall_back_to_download_when_stream_rejected(
+    tmp_path, monkeypatch, server, media_dir
+):
+    adapter = RejectingStreamAdapter(server, media_dir)
+    runner, cache, _ = make_runner(tmp_path, monkeypatch, adapter)
+    res = runner.frames(FramesRequest(**req(timestamps=[1.0, 2.0])))
+    assert all(f.jpeg_b64 for f in res.frames)
+    assert adapter.downloads == [False]
+    assert cache.get("m1").file is not None
+    # Next call is served from the cached file.
+    res = runner.frames(FramesRequest(**req(timestamps=[3.0])))
+    assert res.frames[0].jpeg_b64 and adapter.downloads == [False]
