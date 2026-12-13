@@ -159,6 +159,8 @@ class JobRunner:
             source = TranscriptSource.LOCAL
             audio_src = local_file or adapter.download(probe, ctx, audio_only=True)
             wav = media.extract_audio(audio_src, ctx.workdir / f"{media_id}.wav")
+            if not probe.metadata.duration:
+                probe.metadata.duration = media.media_duration(wav)
             try:
                 result = transcribe(self.chain, wav, req.preferred_language)
             finally:
@@ -191,6 +193,10 @@ class JobRunner:
         if not self.cache.enabled:
             return None
         size = probe.combined_stream.filesize if probe.combined_stream else None
+        if size is None and probe.video_stream and probe.video_stream.filesize:
+            # Separate video and audio (DASH): the merged file is about their sum.
+            audio = probe.audio_stream.filesize if probe.audio_stream else 0
+            size = probe.video_stream.filesize + (audio or 0)
         if size is not None:
             short = size <= self.cache.entry_max_bytes
         else:

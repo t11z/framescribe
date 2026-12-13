@@ -45,6 +45,10 @@ def main(argv: list[str] | None = None) -> int:
         help="show yt-dlp/gallery-dl messages and the underlying error (may contain URLs)",
     )
     args = ap.parse_args(argv)
+    # Platform texts contain emoji; a redirected stdout on Windows defaults to cp1252.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     if args.verbose:
         logging.basicConfig(level=logging.DEBUG, format="%(levelname)s %(name)s: %(message)s")
         ytdlp.VERBOSE = True
@@ -95,6 +99,9 @@ def main(argv: list[str] | None = None) -> int:
                 (out / f"frame-{t:08.2f}.jpg").write_bytes(frame)
         if args.download:
             path = adapter.download(probe, ctx, audio_only=args.download == "audio")
+            if not probe.metadata.duration:
+                probe.metadata.duration = media.media_duration(path)
+                report["metadata"]["duration"] = probe.metadata.duration
             report["download"] = {
                 "file": str(path),
                 "bytes": path.stat().st_size,
