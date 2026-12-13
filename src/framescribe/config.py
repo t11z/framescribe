@@ -133,6 +133,9 @@ class Settings(BaseSettings):
     )
     worker: WorkerSettings = Field(default_factory=WorkerSettings)
     auth: AuthConfig = Field(default_factory=AuthConfig)
+    # Daily check per platform with a known public URL; results on the admin page.
+    canary_urls: dict[str, str] = Field(default_factory=dict)
+    canary_interval_hours: float = 24
     # Extra Host header values accepted on the MCP endpoint (e.g. a gateway's upstream name).
     extra_hosts: list[str] = Field(default_factory=list)
     listen_host: str = "0.0.0.0"  # noqa: S104 - inside the container network

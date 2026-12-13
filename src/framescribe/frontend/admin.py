@@ -86,6 +86,14 @@ class Admin:
                     else "-",
                 }
             )
+        canaries = c.service.canary_results()
+        for row in sessions:
+            check = canaries.get(row["platform"])
+            row["canary"] = (
+                ("ok" if check["ok"] else check["error"]) + f" ({_fmt(check['checked_at'])})"
+                if check
+                else "-"
+            )
         health = await c.worker.health()
         limits = c.limits.limits()
         overrides = c.limits.overrides()

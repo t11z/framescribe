@@ -33,6 +33,7 @@ frontend = [
 framescribe-probe = "framescribe.worker.fetch.cli:main"
 framescribe-worker = "framescribe.worker.server:main"
 framescribe-frontend = "framescribe.frontend.app:main"
+framescribe-egress = "framescribe.egress.proxy:main"
 
 [dependency-groups]
 dev = [

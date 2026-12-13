@@ -25,9 +25,9 @@
 <h2 id="sessions">Platform sessions</h2>
 <p class="muted">Import a browser session as Netscape <code>cookies.txt</code> export, ideally of a secondary account. Instagram and TikTok usually need one; YouTube works without.</p>
 <table>
-<tr><th>Platform</th><th>State</th><th>Expires</th><th>Last success</th><th>Last error</th></tr>
+<tr><th>Platform</th><th>Session</th><th>Expires</th><th>Last success</th><th>Last error</th><th>Daily check</th></tr>
 {% for s in sessions %}
-<tr><td>{{ s.platform }}</td><td class="{{ 'ok' if s.state == 'valid' else 'bad' if s.state != 'missing' else 'muted' }}">{{ s.state }}</td><td>{{ s.expires }}</td><td>{{ s.last_success }}</td><td>{{ s.last_error }}</td></tr>
+<tr><td>{{ s.platform }}</td><td class="{{ 'ok' if s.state == 'valid' else 'bad' if s.state != 'missing' else 'muted' }}">{{ s.state }}</td><td>{{ s.expires }}</td><td>{{ s.last_success }}</td><td>{{ s.last_error }}</td><td>{{ s.canary }}</td></tr>
 {% endfor %}
 </table>
 <form method="post" action="/admin/sessions" enctype="multipart/form-data">

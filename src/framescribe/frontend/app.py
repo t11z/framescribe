@@ -22,6 +22,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Mount, Route
 
+from ..common.models import Platform
 from ..config import Settings, load_settings
 from .auth.clients import ClientRegistry
 from .auth.gateway import ClientIPMiddleware, GatewayStore, client_ip
@@ -214,14 +215,28 @@ def create_app(settings: Settings | None = None, worker: WorkerClient | None = N
                 except Exception:
                     log.exception("housekeeping failed")
 
+        async def canaries() -> None:
+            if not settings.canary_urls:
+                return
+            await asyncio.sleep(120)
+            while True:
+                for name, url in settings.canary_urls.items():
+                    try:
+                        await c.service.run_canary(Platform(name), url)
+                    except Exception:
+                        log.exception("canary failed")
+                await asyncio.sleep(settings.canary_interval_hours * 3600)
+
         task = asyncio.create_task(housekeeping())
+        canary_task = asyncio.create_task(canaries())
         try:
             async with mcp_app.router.lifespan_context(mcp_app):
                 yield
         finally:
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
+            for t in (task, canary_task):
+                t.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await t
             await c.worker.aclose()
 
     from .admin import Admin

@@ -223,3 +223,11 @@ async def test_mcp_roundtrip(env):
         assert kinds[0] == "text" and kinds.count("image") == 8
         bad = await client.call_tool("fetch_media", {"url": "https://example.com/x"})
         assert bad.is_error and "unsupported_platform" in bad.content[0].text
+
+
+async def test_canary_stores_nothing(env):
+    svc, fw = env
+    status = await svc.run_canary(Platform.YOUTUBE, YT)
+    assert status["ok"] and svc.store.counts()["media"] == 0
+    assert svc.canary_results()["youtube"]["ok"]
+    assert fw.calls[-1][0] == "/forget"

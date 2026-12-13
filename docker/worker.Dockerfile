@@ -2,9 +2,8 @@
 # Runs unprivileged; compose adds read-only root, tmpfs workdir and no network route
 # except the egress proxy.
 ARG PYTHON_VERSION=3.13
-ARG DENO_VERSION=2.6.3
 
-FROM denoland/deno:bin-${DENO_VERSION} AS deno
+FROM denoland/deno:bin AS deno
 
 FROM ghcr.io/astral-sh/uv:0.9 AS uv
 
@@ -28,7 +27,9 @@ FROM python:${PYTHON_VERSION}-slim-bookworm
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 10001 --home-dir /work --shell /usr/sbin/nologin framescribe
+    && useradd --system --uid 10001 --home-dir /work --shell /usr/sbin/nologin framescribe \
+    && mkdir -p /run/framescribe /work /cache \
+    && chown 10001:10001 /run/framescribe /work /cache
 COPY --from=deno /deno /usr/local/bin/deno
 COPY --from=build /app/.venv /app/.venv
 COPY --from=models /models /models

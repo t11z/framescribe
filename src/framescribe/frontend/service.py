@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import json
 import logging
 import sqlite3
 import time
@@ -332,6 +333,44 @@ class MediaService:
         ids = self.store.delete(root)
         await self.worker.forget(ids)
         return ToolResult({"media_id": media_id, "deleted": ids, "status": "deleted"})
+
+    async def run_canary(self, platform: Platform, url: str) -> dict[str, Any]:
+        """Fetch a known URL end to end without storing anything."""
+        target = classify_url(url)
+        started = time.time()
+        req = FetchRequest(
+            media_id=f"canary-{platform.value}",
+            url=target.url,
+            platform=target.platform,
+            hint="short" if target.short_link else target.hint,
+            cookies=self.sessions.cookies(target.platform),
+            limits=self.limits,
+        )
+        try:
+            result = await self.worker.fetch(req)
+            ok = bool(result.video and result.video.segments) or bool(result.images)
+            status = {"ok": ok, "error": None if ok else "empty result"}
+        except FramescribeError as exc:
+            status = {"ok": False, "error": exc.code.value}
+        await self.worker.forget([req.media_id])
+        status.update(
+            {
+                "platform": platform.value,
+                "checked_at": started,
+                "seconds": round(time.time() - started, 1),
+            }
+        )
+        self.settings.db.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+            (f"canary:{platform.value}", json.dumps(status)),
+        )
+        if not status["ok"]:
+            log.warning("canary platform=%s failed: %s", platform.value, status["error"])
+        return status
+
+    def canary_results(self) -> dict[str, dict[str, Any]]:
+        rows = self.settings.db.all("SELECT key, value FROM settings WHERE key LIKE 'canary:%'")
+        return {r["key"].split(":", 1)[1]: json.loads(r["value"]) for r in rows}
 
     async def sweep_expired(self) -> int:
         ids = self.store.expired()
