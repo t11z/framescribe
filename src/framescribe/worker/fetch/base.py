@@ -43,6 +43,8 @@ class StreamRef:
     has_audio: bool
     expires_at: float | None = None
     filesize: int | None = None
+    # Some platforms hand out URLs that are served only from this time on (epoch seconds).
+    available_at: float | None = None
 
 
 @dataclass

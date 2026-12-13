@@ -78,7 +78,87 @@ def test_select_streams_only_combined_unknown_codecs():
         ]
     }
     video, audio, combined = ytdlp.select_streams(info, 720)
-    assert video.url == combined.url == audio.url == "https://t/2"
+    # Portrait 576x1024 is a 576p video: the cap applies to the short edge.
+    assert video.url == combined.url == audio.url == "https://t/1"
+
+
+def test_select_streams_avoids_watermarked_and_unknown_resolution():
+    info = {
+        "formats": [
+            {
+                "format_id": "download",
+                "format_note": "watermarked",
+                "url": "https://t/wm",
+                "vcodec": "h264",
+                "acodec": "aac",
+                "protocol": "https",
+            },
+            {
+                "format_id": "bytevc1_720p",
+                "url": "https://t/720",
+                "width": 720,
+                "height": 1280,
+                "vcodec": "h265",
+                "acodec": "aac",
+                "protocol": "https",
+            },
+            {
+                "format_id": "h264_1080p",
+                "url": "https://t/1080",
+                "width": 1080,
+                "height": 1920,
+                "vcodec": "h264",
+                "acodec": "aac",
+                "protocol": "https",
+            },
+        ]
+    }
+    video, _, combined = ytdlp.select_streams(info, 720)
+    assert video.url == combined.url == "https://t/720"
+
+
+def test_stream_ref_available_at():
+    info = {
+        "formats": [
+            {
+                "url": "https://g/v",
+                "height": 360,
+                "vcodec": "avc1",
+                "acodec": "none",
+                "available_at": 1700000006,
+            }
+        ]
+    }
+    video, _, _ = ytdlp.select_streams(info, 720)
+    assert video.available_at == 1700000006.0
+
+
+def test_original_language_from_audio_tracks():
+    info = {
+        "formats": [
+            {
+                "url": "a",
+                "acodec": "opus",
+                "vcodec": "none",
+                "language": "de",
+                "language_preference": -1,
+                "format_note": "German",
+            },
+            {
+                "url": "b",
+                "acodec": "opus",
+                "vcodec": "none",
+                "language": "en",
+                "language_preference": 10,
+                "format_note": "English original (default)",
+            },
+        ],
+        "automatic_captions": {"en-orig": [], "de-orig": []},
+    }
+    assert ytdlp.original_language(info) == "en"
+    assert ytdlp.original_language({"language": "en-US"}) == "en-US"
+    assert ytdlp.original_language({"automatic_captions": {"fr-orig": [], "de": []}}) == "fr"
+    assert ytdlp.original_language({"formats": []}) is None
 
 
 def test_select_streams_all_above_cap_takes_smallest():

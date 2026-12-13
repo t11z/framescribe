@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import subprocess
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -63,6 +64,19 @@ def _input_args(source: Path | StreamRef, proxy: str | None, seek: float | None)
     return args
 
 
+MAX_AVAILABILITY_WAIT = 20.0
+
+
+def wait_until_available(source: StreamRef, clock=time.time, sleep=time.sleep) -> None:
+    """Some stream URLs are served only a few seconds after extraction (YouTube's TV
+    client sets ``available_at``); reading earlier gets HTTP 403."""
+    if source.available_at is None:
+        return
+    delay = source.available_at - clock()
+    if delay > 0:
+        sleep(min(delay + 0.5, MAX_AVAILABILITY_WAIT))
+
+
 def grab_frame(
     source: Path | StreamRef,
     timestamp: float,
@@ -77,6 +91,8 @@ def grab_frame(
     the timestamp travel through the home uplink.
     """
     ts = max(0.0, float(timestamp))
+    if isinstance(source, StreamRef):
+        wait_until_available(source)
     args = [FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error"]
     args += _input_args(source, proxy, ts)
     args += [

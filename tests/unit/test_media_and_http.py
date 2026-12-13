@@ -120,3 +120,15 @@ def test_missing_binaries_do_not_crash(monkeypatch, tmp_path):
     with pytest.raises(FramescribeError) as exc:
         media.extract_audio(tmp_path / "a.mp4", tmp_path / "a.wav")
     assert exc.value.code is ErrorCode.FETCH_FAILED
+
+
+def test_wait_until_available():
+    from framescribe.worker.fetch.base import StreamRef
+
+    slept = []
+    ref = StreamRef("u", {}, True, False, available_at=106.0)
+    media.wait_until_available(ref, clock=lambda: 100.0, sleep=slept.append)
+    media.wait_until_available(ref, clock=lambda: 200.0, sleep=slept.append)
+    far = StreamRef("u", {}, True, False, available_at=1000.0)
+    media.wait_until_available(far, clock=lambda: 100.0, sleep=slept.append)
+    assert slept == [6.5, media.MAX_AVAILABILITY_WAIT]

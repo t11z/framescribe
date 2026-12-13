@@ -100,3 +100,9 @@ def test_choose_auto_orig_without_declared_language():
     auto = {"de": _fmt("de-tr"), "fr-orig": _fmt("fr-orig"), "fr": _fmt("fr")}
     t = choose_track({}, auto, None, None)
     assert t.lang == "fr" and t.url.startswith("fr-orig")
+
+
+def test_choose_manual_unknown_language_prefers_english_over_first():
+    manual = {"ar": _fmt("ar"), "my": _fmt("my"), "en": _fmt("en"), "fr": _fmt("fr")}
+    assert choose_track(manual, {}, None, None).lang == "en"
+    assert choose_track(manual, {}, None, "fr").lang == "fr"

@@ -62,7 +62,10 @@ def choose_track(
         for key in lang_keys(manual, lang):
             if track := pick(manual, key, auto=False):
                 return track
-    for key in manual:
+    # Language unknown: English is the most likely lingua franca before an arbitrary
+    # first entry (platforms list tracks alphabetically by language name, not by origin).
+    fallback = lang_keys(manual, "en") if not original_language else []
+    for key in fallback + [k for k in manual if k not in fallback]:
         if track := pick(manual, key, auto=False):
             return track
 

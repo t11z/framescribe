@@ -175,7 +175,15 @@ def _ref(f: dict[str, Any], info: dict[str, Any]) -> StreamRef:
         has_audio=f.get("acodec") not in (None, "none"),
         expires_at=_expiry(f["url"]),
         filesize=f.get("filesize") or f.get("filesize_approx"),
+        available_at=_number(f.get("available_at")),
     )
+
+
+def _number(value: Any) -> float | None:
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
 
 
 def _usable(f: dict[str, Any]) -> bool:
@@ -222,17 +230,29 @@ def select_streams(
     def height(f: dict[str, Any]) -> int:
         return int(f.get("height") or 0)
 
-    capped = [f for f in formats if _has_video(f) and height(f) <= max_height]
+    def short_edge(f: dict[str, Any]) -> int:
+        # The cap is a quality level (720p), so it applies to the short edge: portrait
+        # videos are 720x1280 and must not be ruled out by their height.
+        w, h = int(f.get("width") or 0), int(f.get("height") or 0)
+        return min(w, h) if w and h else h
+
+    def unknown_or_marked(f: dict[str, Any]) -> bool:
+        note = f"{f.get('format_id') or ''} {f.get('format_note') or ''}".lower()
+        return not short_edge(f) or "watermark" in note
+
+    with_video = [f for f in formats if _has_video(f)]
+    preferred = [f for f in with_video if not unknown_or_marked(f)] or with_video
+    capped = [f for f in preferred if short_edge(f) <= max_height]
     if not capped:  # everything is above the cap: take the smallest
-        capped = sorted((f for f in formats if _has_video(f)), key=height)[:1]
-    video = max(capped, key=lambda f: (_proto_rank(f), height(f), f.get("tbr") or 0), default=None)
+        capped = sorted(preferred, key=short_edge)[:1]
+
+    def rank(f: dict[str, Any]) -> tuple:
+        return (_proto_rank(f), short_edge(f), f.get("tbr") or 0)
+
+    video = max(capped, key=rank, default=None)
 
     combined_candidates = [f for f in capped if _has_audio(f)]
-    combined = max(
-        combined_candidates,
-        key=lambda f: (_proto_rank(f), height(f), f.get("tbr") or 0),
-        default=None,
-    )
+    combined = max(combined_candidates, key=rank, default=None)
 
     audio_only = [f for f in formats if _has_audio(f) and not _has_video(f)]
     audio = (
@@ -251,6 +271,33 @@ def select_streams(
     )
 
 
+def original_language(info: dict[str, Any]) -> str | None:
+    """Declared language, else the language of the original audio track, else the only
+    untranslated caption track."""
+    if info.get("language"):
+        return info["language"]
+    audio = [
+        f
+        for f in info.get("formats") or []
+        if f.get("language") and _has_audio(f) and f.get("language_preference") is not None
+    ]
+    originals = [f for f in audio if "original" in str(f.get("format_note") or "").lower()]
+    if originals:
+        return originals[0]["language"]
+    if audio:
+        best = max(audio, key=lambda f: f["language_preference"])
+        if all(
+            f["language"] == best["language"]
+            for f in audio
+            if f["language_preference"] == best["language_preference"]
+        ):
+            return best["language"]
+    orig = [k for k in info.get("automatic_captions") or {} if k.endswith("-orig")]
+    if len(orig) == 1:
+        return orig[0].removesuffix("-orig")
+    return None
+
+
 def video_probe(
     info: dict[str, Any], adapter: FetchAdapter, source_url: str, ctx: FetchContext
 ) -> ProbeResult:
@@ -261,7 +308,7 @@ def video_probe(
     track = choose_track(
         info.get("subtitles"),
         info.get("automatic_captions"),
-        info.get("language"),
+        original_language(info),
         ctx.preferred_language,
     )
     return ProbeResult(
