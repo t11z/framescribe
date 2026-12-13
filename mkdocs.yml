@@ -1,0 +1,84 @@
+site_name: framescribe
+site_description: Self-hosted MCP server that hands an AI assistant timestamped transcripts and frames of video and image posts.
+site_url: https://t11z.github.io/framescribe/
+repo_url: https://github.com/t11z/framescribe
+repo_name: t11z/framescribe
+edit_uri: edit/main/docs/
+docs_dir: docs
+copyright: Copyright &copy; 2026 Thomas Sprock and the framescribe contributors · MIT License
+
+theme:
+  name: material
+  logo: assets/mark.svg
+  favicon: assets/mark.svg
+  icon:
+    repo: fontawesome/brands/github
+  # Deep Field fonts come from docs/assets/fonts (see css/deepfield-theme.css).
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - content.code.copy
+    - content.action.edit
+    - search.suggest
+    - search.highlight
+
+extra_css:
+  - css/deepfield-theme.css
+
+nav:
+  - Overview: index.md
+  - Getting started:
+      - Deployment: deployment.md
+      - Configuration: configuration.md
+      - Gateway mode: gateway.md
+  - Reference:
+      - Architecture: architecture.md
+      - MCP tools and skill: tools.md
+      - Security model: security.md
+  - Project:
+      - Contributing: contributing.md
+      - Changelog: changelog.md
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: false
+  - pymdownx.superfences
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/t11z/framescribe
