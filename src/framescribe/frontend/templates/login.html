@@ -1,6 +1,8 @@
-{% extends "base.html" %}
+{% extends "stage.html" %}
 {% block content %}
-<h1>Log in</h1>
-<p>Log in with the owner passkey.</p>
-<p><button data-action="authenticate" data-endpoint="/auth/login" data-next="{{ next }}">Log in with passkey</button></p>
+<span class="ts-kicker">Owner access</span>
+<h1 class="stage-headline fs-stage__title">Sign in to framescribe.</h1>
+<p class="stage-body fs-stage__text">This server has one owner. Use the passkey you registered for it.</p>
+<div class="ts-row"><button type="button" class="ts-btn ts-btn--primary" data-action="authenticate" data-endpoint="/auth/login" data-next="{{ next }}">Sign in with passkey</button></div>
+<p class="fs-stage__help">Lost the passkey? Set <code class="ts-icode">FRAMESCRIBE_AUTH__RESET</code>, restart the server and register a new one with the setup code from the log.</p>
 {% endblock %}

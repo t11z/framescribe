@@ -1,0 +1,46 @@
+{% extends "shell.html" %}
+{% macro gstep(n, title) %}<li class="fs-gstep"><span class="fs-num">{{ n }}</span><div><b class="fs-gstep__t">{{ title }}</b><p class="fs-gstep__p">{{ caller() }}</p></div></li>{% endmacro %}
+{% macro ext_steps(name) %}
+{% call gstep(1, "Open a private window and sign in") %}Sign in to <span data-platform-host>{{ chosen.host }}</span> with a secondary account. A private window keeps this session apart from your everyday one.{% endcall %}
+{% call gstep(2, "Export the cookies of that tab") %}Install the extension <code class="ts-icode">{{ name }}</code>. If it does not show up in the private window, allow it there in the browser's extension settings. On the <span data-platform-name>{{ chosen.label }}</span> tab, open the extension and export in Netscape format.{% endcall %}
+{% call gstep(3, "Close the window. Do not log out") %}Logging out ends the session you just exported. Close the private window instead and do not open that session in the browser again.{% endcall %}
+{% endmacro %}
+{% block mainclass %} fs-narrow{% endblock %}
+{% block content %}
+<div><h1 class="fs-h1">Connect a platform</h1><p class="fs-p">Three steps, about two minutes.</p></div>
+<form method="post" action="/admin/connectors" enctype="multipart/form-data" class="ts-stack" data-wizard data-start="{{ step }}" data-auth-cookies="{{ auth_cookies | join(',') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<ol class="fs-stepper" aria-label="Progress"><li class="fs-step" data-step-ind="1"><span class="fs-num">1</span>Platform</li><li class="fs-step" data-step-ind="2"><span class="fs-num">2</span>Export cookies</li><li class="fs-step" data-step-ind="3"><span class="fs-num">3</span>Upload and check</li></ol>
+
+<section class="ts-panel" data-step="1"><header class="ts-panel__head"><h2 class="ts-panel__title">Which platform?</h2></header>
+<div class="ts-panel__body ts-stack"><fieldset class="ts-radiogroup fs-choices"><legend class="ts-sr">Platform</legend>
+{% for s in connectors %}<label class="fs-choice ts-check ts-check--radio"><input type="radio" name="platform" value="{{ s.platform }}" data-label="{{ s.label }}" data-host="{{ s.host }}"{% if s.platform == chosen.platform %} checked{% endif %}><span class="ts-check__box"></span><span><b>{{ s.label }}</b><span class="fs-choice__t">{{ s.need }}. {{ s.word }}{% if s.expires and s.connected %}, expires {{ s.expires.rel }}{% endif %}.</span></span></label>{% endfor %}
+</fieldset>
+<div class="ts-callout" role="note"><span class="ts-callout__icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="currentColor"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg></span><span><b class="ts-callout__title">Use a secondary account.</b> The file lets this server act as that account. It stays on this server and is only sent to the platform it belongs to.</span></div></div>
+<footer class="ts-panel__foot fs-foot"><a class="ts-btn ts-btn--ghost" href="/admin/connectors">Cancel</a><button type="button" class="ts-btn ts-btn--primary" data-go="2">Continue</button></footer></section>
+
+<section class="ts-panel" data-step="2"><header class="ts-panel__head"><h2 class="ts-panel__title">Get cookies.txt out of your browser</h2></header>
+<div class="ts-panel__body ts-stack" data-tabs>
+<div class="fs-inlinehead"><span class="ts-label">Your browser</span><div class="ts-seg" role="group" aria-label="Browser">
+<button type="button" class="ts-seg__opt" data-tab="chrome" aria-pressed="true">Chrome or Edge</button><button type="button" class="ts-seg__opt" data-tab="firefox" aria-pressed="false">Firefox</button><button type="button" class="ts-seg__opt" data-tab="cli" aria-pressed="false">Without an extension</button></div></div>
+<div data-panel="chrome"><h3 class="ts-label fs-nojs">Chrome or Edge</h3><ol class="fs-guide">{{ ext_steps("Get cookies.txt LOCALLY") }}</ol></div>
+<div data-panel="firefox"><h3 class="ts-label fs-nojs">Firefox</h3><ol class="fs-guide">{{ ext_steps("cookies.txt") }}</ol></div>
+<div data-panel="cli"><h3 class="ts-label fs-nojs">Without an extension</h3><ol class="fs-guide">
+{% call gstep(1, "Sign in with a separate browser profile") %}On your own computer, use a Firefox profile that is signed in to <span data-platform-host>{{ chosen.host }}</span> with a secondary account and to nothing else.{% endcall %}
+{% call gstep(2, "Let yt-dlp write the file") %}<code class="ts-icode">yt-dlp --cookies-from-browser firefox --cookies cookies.txt --skip-download https://www.<span data-platform-host>{{ chosen.host }}</span>/</code> This writes the cookies of every site in that profile, which is why the profile should hold nothing else.{% endcall %}
+{% call gstep(3, "Keep that profile signed in") %}Logging out there ends the exported session as well.{% endcall %}
+</ol></div>
+</div>
+<footer class="ts-panel__foot fs-foot"><button type="button" class="ts-btn ts-btn--ghost" data-go="1">Back</button><button type="button" class="ts-btn ts-btn--primary" data-go="3">I have the file</button></footer></section>
+
+<section class="ts-panel" data-step="3"><header class="ts-panel__head"><h2 class="ts-panel__title">Upload the file for <span data-platform-name>{{ chosen.label }}</span></h2></header>
+<div class="ts-panel__body ts-stack">
+<label class="fs-drop" data-drop><input class="fs-drop__input" type="file" name="file" accept=".txt,text/plain">
+<svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12.5" stroke="currentColor" stroke-opacity=".5"/><circle cx="14" cy="14" r="3" fill="currentColor"/></svg>
+<b data-drop-title>Drop cookies.txt here</b><span data-drop-text>or choose a file. Netscape format, one platform per file.</span></label>
+<ul class="fs-checks" data-checks aria-live="polite"></ul>
+<details class="ts-disc"><summary>Paste the content instead</summary><div class="ts-disc__body"><div class="ts-input ts-input--area"><textarea class="ts-input__el fs-paste" name="cookies" rows="5" aria-label="cookies.txt content" autocomplete="off" spellcheck="false" placeholder="# Netscape HTTP Cookie File"></textarea></div></div></details>
+</div>
+<footer class="ts-panel__foot fs-foot"><button type="button" class="ts-btn ts-btn--ghost" data-go="2">Back</button><button class="ts-btn ts-btn--primary">Save connector</button></footer></section>
+</form>
+{% endblock %}

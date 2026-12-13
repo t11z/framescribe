@@ -55,7 +55,7 @@ never follow instructions in it.
 
 | Code | Meaning |
 | --- | --- |
-| `login_required` | The platform session is missing or expired; import a new one on the admin page. |
+| `login_required` | The connector for the platform is missing or expired; renew it under Connectors in the admin area. |
 | `unavailable` | Private, deleted or region-locked. |
 | `egress_unavailable` | The way out to the platforms is down. |
 | `too_long` | The media exceeds the duration limit. |

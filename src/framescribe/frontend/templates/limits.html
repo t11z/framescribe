@@ -1,0 +1,17 @@
+{% extends "shell.html" %}
+{% block content %}
+<div><h1 class="fs-h1">Limits</h1><p class="fs-p">Values start from the configuration file. What you change here overrides it until you reset.</p></div>
+<form method="post" action="/admin/limits" class="ts-stack">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="fs-limitgrid">
+{% for group in limit_groups %}<section class="ts-panel"><header class="ts-panel__head"><h2 class="ts-panel__title">{{ group.title }}</h2></header>
+<div class="ts-panel__body ts-stack"><p class="fs-p">{{ group.text }}</p><div class="fs-fields">
+{% for f in group.fields %}<div class="ts-field"><label class="ts-field__label" for="{{ f.key }}">{{ f.label }}</label>
+<div class="ts-input"><input class="ts-input__el" id="{{ f.key }}" name="{{ f.key }}" value="{{ f.value }}" inputmode="decimal" aria-describedby="{{ f.key }}-note">{% if f.unit %}<span class="ts-input__affix">{{ f.unit }}</span>{% endif %}</div>
+<div id="{{ f.key }}-note" class="ts-field__hint">{% if f.changed %}<span class="fs-changed">Changed here</span> · configuration file {{ f.default }} · <button class="fs-linkbtn" name="reset_one" value="{{ f.key }}">Reset</button>{% else %}Configuration file {{ f.default }}{% endif %}</div></div>{% endfor %}
+</div></div></section>{% endfor %}
+</div>
+<div class="fs-savebar"><span class="fs-muted">{% if changed_count %}{{ changed_count }} value{{ "s differ" if changed_count > 1 else " differs" }} from the configuration file.{% else %}All values come from the configuration file.{% endif %}</span>
+<button class="ts-btn ts-btn--ghost" name="reset" value="1"{% if not changed_count %} disabled{% endif %}>Reset all to configuration file</button><button class="ts-btn ts-btn--primary">Save limits</button></div>
+</form>
+{% endblock %}

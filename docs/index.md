@@ -62,26 +62,35 @@ to treat platform text as untrusted data.
 
 ## The web pages
 
-The server has four pages of its own: setup of the first passkey, login, consent for a
-new client, and the admin page for platform sessions, limits and access.
+The server has its own pages: setup of the first passkey, sign-in, consent for a new
+client, and an admin area. The admin area opens with a dashboard and has one page each
+for connectors, clients, limits, passkeys and gateway access. A connector is the
+signed-in browser session framescribe uses for one platform.
 
 <figure markdown>
-![Admin page with egress status, platform sessions and limits](assets/screenshots/admin-dark.png#only-dark)
-![Admin page with egress status, platform sessions and limits](assets/screenshots/admin-light.png#only-light)
-<figcaption>The admin page: egress and cache status, platform sessions with their daily check, limits and access.</figcaption>
+![Dashboard with connectors, MCP endpoint and system status](assets/screenshots/dashboard.png)
+<figcaption>The dashboard: what needs attention, the state of each connector, the MCP endpoint and system status.</figcaption>
 </figure>
 
 <div class="grid" markdown>
 
 <figure markdown>
-![Consent page asking to allow a client with a passkey](assets/screenshots/consent-dark.png#only-dark)
-![Consent page asking to allow a client with a passkey](assets/screenshots/consent-light.png#only-light)
-<figcaption>Consent: a new client is approved with the owner passkey.</figcaption>
+![Wizard step explaining the cookie export](assets/screenshots/connect.png)
+<figcaption>Connecting a platform: three steps, with the cookie export explained per browser.</figcaption>
 </figure>
 
 <figure markdown>
-![Setup page for the first passkey](assets/screenshots/setup-dark.png#only-dark)
-![Setup page for the first passkey](assets/screenshots/setup-light.png#only-light)
+![Limits page with grouped settings](assets/screenshots/limits.png)
+<figcaption>Limits: runtime overrides of the configured values, grouped by purpose.</figcaption>
+</figure>
+
+<figure markdown>
+![Sign-in page](assets/screenshots/login.jpg)
+<figcaption>Sign-in: one owner, passkey only.</figcaption>
+</figure>
+
+<figure markdown>
+![Setup page for the first passkey](assets/screenshots/setup.jpg)
 <figcaption>Setup: the one-time code from the server log registers the first passkey.</figcaption>
 </figure>
 

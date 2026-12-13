@@ -1,0 +1,15 @@
+{% extends "shell.html" %}
+{% block content %}
+<div class="fs-pagehead"><div><h1 class="fs-h1">Connectors</h1>
+<p class="fs-p">A connector is a signed-in browser session that framescribe uses to fetch from a platform. One per platform.</p></div>
+<a class="ts-btn ts-btn--primary" href="/admin/connectors/new">Add connector</a></div>
+{% if saved %}<div class="ts-callout ts-callout--ok" role="status"><span class="ts-callout__icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="currentColor"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg></span>
+<span><b class="ts-callout__title">{{ saved.label }} is connected.</b> {% if saved.expires %}The session is valid until {{ saved.expires.abs }}.{% else %}The file holds no known login cookie, so framescribe cannot tell when it expires.{% endif %} The next daily check confirms that the platform accepts it.</span></div>{% endif %}
+<section class="ts-panel ts-panel--flush"><div class="ts-panel__body fs-scroll">{% set short = false %}{% include "_connectors_table.html" %}</div></section>
+<div class="ts-split fs-split">
+<section class="ts-panel"><header class="ts-panel__head"><h2 class="ts-panel__title">When do I need one?</h2></header>
+<div class="ts-panel__body"><dl class="ts-kv">{% for s in connectors %}<dt>{{ s.label }}</dt><dd>{{ s.need }}</dd>{% endfor %}</dl></div></section>
+<section class="ts-panel"><header class="ts-panel__head"><h2 class="ts-panel__title">Daily check</h2></header>
+<div class="ts-panel__body"><p class="fs-p">Once a day the server fetches one known post per platform, if check URLs are configured. A failed check shows up here and on the dashboard before your client runs into it.</p></div></section>
+</div>
+{% endblock %}

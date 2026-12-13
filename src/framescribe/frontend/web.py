@@ -28,7 +28,8 @@ HERE = Path(__file__).parent
 
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-    "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    "font-src 'self'; connect-src 'self'; form-action 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'"
 )
 _templates = Environment(
     loader=FileSystemLoader(HERE / "templates"), autoescape=select_autoescape(["html"])
@@ -105,7 +106,10 @@ class WebAuth:
     def render(self, request: Request, name: str, status: int = 200, **ctx: Any) -> HTMLResponse:
         logged_in = self.logged_in(request)
         html = _templates.get_template(name).render(
-            logged_in=logged_in, csrf=self.csrf(request) if logged_in else None, **ctx
+            logged_in=logged_in,
+            csrf=self.csrf(request) if logged_in else None,
+            host=urlsplit(self.origin).netloc,
+            **ctx,
         )
         return HTMLResponse(html, status_code=status)
 
@@ -237,7 +241,7 @@ class WebAuth:
             )
         except PasskeyError as exc:
             return _err(str(exc), 400)
-        return JSONResponse({"redirect": "/admin#passkeys"})
+        return JSONResponse({"redirect": "/admin/passkeys"})
 
     # -- JSON: login --
 

@@ -48,4 +48,4 @@ body:
     attributes:
       label: Session
       options:
-        - label: A platform session is imported on the admin page and shows as valid.
+        - label: A connector for the platform exists in the admin area and shows as connected.

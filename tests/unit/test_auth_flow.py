@@ -332,7 +332,7 @@ async def test_admin_requires_login_and_csrf(env):
             "# Netscape HTTP Cookie File\n.tiktok.com\tTRUE\t/\tTRUE\t2000000000\tsid_tt\tabc\n"
         )
         r = await http.post(
-            "/admin/sessions", data={"platform": "tiktok", "cookies": cookies, "csrf": "bad"}
+            "/admin/connectors", data={"platform": "tiktok", "cookies": cookies, "csrf": "bad"}
         )
         assert (
             c.platform_sessions.get(
@@ -344,7 +344,7 @@ async def test_admin_requires_login_and_csrf(env):
             type("R", (), {"cookies": {"fs_session": http.cookies.get("fs_session")}})()
         )
         r = await http.post(
-            "/admin/sessions", data={"platform": "tiktok", "cookies": cookies, "csrf": csrf}
+            "/admin/connectors", data={"platform": "tiktok", "cookies": cookies, "csrf": csrf}
         )
         assert r.status_code == 303
         from framescribe.common.models import Platform
@@ -360,3 +360,73 @@ async def test_admin_requires_login_and_csrf(env):
             },
         )
         assert "fss_" in r.text
+
+
+ADMIN_PAGES = [
+    "/admin",
+    "/admin/connectors",
+    "/admin/connectors/new",
+    "/admin/connectors/new?platform=tiktok",
+    "/admin/clients",
+    "/admin/limits",
+    "/admin/passkeys",
+    "/admin/gateway",
+]
+
+
+async def test_admin_pages_render_within_the_csp(env):
+    from framescribe.common.models import Platform
+
+    async with env() as (http, c):
+        setup = await http.get("/setup")
+        assert setup.status_code == 200 and "ts-scene" in setup.text
+        await register_owner(http, c, SoftAuthenticator("fs.example.test", PUBLIC))
+        csrf = c.web.csrf(
+            type("R", (), {"cookies": {"fs_session": http.cookies.get("fs_session")}})()
+        )
+        c.platform_sessions.put(
+            Platform.INSTAGRAM, ".instagram.com\tTRUE\t/\tTRUE\t1\tsessionid\tabc\n"
+        )
+        for path in ADMIN_PAGES:
+            page = await http.get(path)
+            assert page.status_code == 200, path
+            # style-src and script-src are 'self': nothing inline may be needed.
+            assert " style=" not in page.text and "<style" not in page.text, path
+            assert "<script>" not in page.text and " onclick=" not in page.text, path
+            assert 'data-tint="b"' in page.text and "/static/deepfield/bundle.css" in page.text
+        dashboard = (await http.get("/admin")).text
+        assert "Instagram: expired." in dashboard and "1 connector needs attention" in dashboard
+        for asset in (
+            "deepfield/tokens.css",
+            "deepfield/scene.js",
+            "vendor/three.min.js",
+            "app.js",
+        ):
+            assert (await http.get(f"/static/{asset}")).status_code == 200, asset
+
+        bad = await http.post(
+            "/admin/connectors", data={"platform": "tiktok", "cookies": "nope", "csrf": csrf}
+        )
+        assert bad.status_code == 400 and 'data-start="3"' in bad.text
+        assert c.platform_sessions.get(Platform.TIKTOK) is None
+        gone = await http.post(
+            "/admin/connectors", data={"platform": "instagram", "delete": "1", "csrf": csrf}
+        )
+        assert gone.status_code == 303 and c.platform_sessions.get(Platform.INSTAGRAM) is None
+
+
+async def test_limits_override_and_reset_single_value(env):
+    async with env() as (http, c):
+        await register_owner(http, c, SoftAuthenticator("fs.example.test", PUBLIC))
+        csrf = c.web.csrf(
+            type("R", (), {"cookies": {"fs_session": http.cookies.get("fs_session")}})()
+        )
+        form = {"csrf": csrf, "frames_per_call": "4", "retention_hours": "24"}
+        assert (await http.post("/admin/limits", data=form)).status_code == 303
+        assert c.limits.overrides() == {"frames_per_call": 4, "retention_hours": 24}
+        page = (await http.get("/admin/limits")).text
+        assert page.count("Changed here") == 2 and "2 values differ" in page
+        r = await http.post("/admin/limits", data={"csrf": csrf, "reset_one": "frames_per_call"})
+        assert r.status_code == 303 and c.limits.overrides() == {"retention_hours": 24}
+        r = await http.post("/admin/limits", data={"csrf": csrf, "frames_per_call": "many"})
+        assert r.status_code == 400 and c.limits.overrides() == {"retention_hours": 24}

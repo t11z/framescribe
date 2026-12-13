@@ -38,29 +38,16 @@ assistant sees the images itself.
 
 ## Screenshots
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/admin-light.png">
-  <img alt="Admin page with egress status, platform sessions and their daily check" src="docs/assets/screenshots/admin-dark.png">
-</picture>
+<img alt="Dashboard: connectors with their state, the MCP endpoint and system status" src="docs/assets/screenshots/dashboard.png">
 
 <table>
   <tr>
-    <td width="50%">
-      <picture>
-        <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/consent-light.png">
-        <img alt="Consent page: a new client is approved with the owner passkey" src="docs/assets/screenshots/consent-dark.png">
-      </picture>
-    </td>
-    <td width="50%">
-      <picture>
-        <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/setup-light.png">
-        <img alt="Setup page: the one-time code from the server log registers the first passkey" src="docs/assets/screenshots/setup-dark.png">
-      </picture>
-    </td>
+    <td width="50%"><img alt="Connector wizard: how to export cookies.txt from the browser" src="docs/assets/screenshots/connect.png"></td>
+    <td width="50%"><img alt="Sign-in page with the owner passkey" src="docs/assets/screenshots/login.jpg"></td>
   </tr>
   <tr>
-    <td>Consent: a new client is approved with the owner passkey.</td>
-    <td>Setup: a one-time code from the server log registers the first passkey.</td>
+    <td>Connecting a platform: a three-step wizard explains the cookie export and checks the file.</td>
+    <td>Sign-in: one owner, passkey only.</td>
   </tr>
 </table>
 
@@ -93,7 +80,7 @@ docker compose logs frontend | grep "setup code"
 ```
 
 Then add `https://<your domain>/mcp` as a custom connector in your MCP client and import
-platform sessions on the admin page (`/admin`). Images for `linux/amd64` and
+connectors in the admin area (`/admin`). Images for `linux/amd64` and
 `linux/arm64` are published to `ghcr.io/t11z/framescribe` and
 `ghcr.io/t11z/framescribe-worker`. The full guide covers egress modes, reverse proxies
 and gateways: [Deployment](https://t11z.github.io/framescribe/deployment/).
@@ -134,5 +121,7 @@ the specification; reports are welcome.
 ## License
 
 [MIT](LICENSE). The bundled fonts (Sora, Hanken Grotesk, IBM Plex Mono) are licensed
-under the SIL Open Font License 1.1. The visual design follows the
-[Deep Field](https://github.com/t11z/deepfield) design system.
+under the SIL Open Font License 1.1. The web pages use the
+[Deep Field](https://github.com/t11z/deepfield) design system, bundled unchanged under
+`src/framescribe/frontend/static/deepfield`; its sign-in scene needs three.js (MIT),
+bundled under `static/vendor`.
