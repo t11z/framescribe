@@ -1,0 +1,35 @@
+name: pqc-check
+
+# Post-quantum cryptography readiness gate (https://github.com/t11z/pqc-check).
+# Configuration in .pqc-check.toml; findings appear in the Security tab as code scanning
+# alerts and in the job summary.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  pqc-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: t11z/pqc-check@dcc00178beb06713b81fbf6baf568d9b9b3f4a7c # v1.0.0
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        # Code scanning needs a public repository (or GitHub Advanced Security).
+        if: always() && !github.event.repository.private && !github.event.pull_request.head.repo.fork
+        with:
+          sarif_file: pqc-check.sarif
+          category: pqc-check
