@@ -1,0 +1,11 @@
+{% extends "shell.html" %}
+{% block content %}
+<div><h1 class="fs-h1">Clients</h1><p class="fs-p">MCP clients you approved with your passkey. Revoking one ends its access at once.</p></div>
+<section class="ts-panel ts-panel--flush"><div class="ts-panel__body fs-scroll">
+{% if grants %}<table class="ts-table"><caption class="ts-sr">Authorized clients</caption><thead><tr><th scope="col">Client</th><th scope="col">Since</th><th scope="col">Valid until</th><th scope="col" class="ts-table__right"><span class="ts-sr">Action</span></th></tr></thead><tbody>
+{% for g in grants %}<tr><td class="ts-table__lead">{{ g.client_id }}</td><td class="ts-table__mono">{{ g.since }}</td><td class="ts-table__mono">{{ g.until }}</td><td class="ts-table__right"><form method="post" action="/admin/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="revoke_grant"><input type="hidden" name="family" value="{{ g.family }}"><button class="ts-btn ts-btn--danger">Revoke</button></form></td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="ts-empty"><h2 class="ts-empty__title">No clients yet</h2><p class="ts-empty__text">Add the endpoint below as a custom connector in your MCP client. It appears here after you approve it.</p></div>{% endif %}
+</div></section>
+{% include "_endpoint.html" %}
+<p class="fs-p fs-muted">A gateway in front of this server signs in without a browser. Set that up under <a class="ts-link ts-link--quiet" href="/admin/gateway">Gateway access</a>.</p>
+{% endblock %}

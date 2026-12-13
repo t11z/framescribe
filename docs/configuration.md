@@ -9,7 +9,7 @@ later ones win:
 3. Environment variables with the prefix `FRAMESCRIBE_` and `__` as the nesting
    separator, e.g. `FRAMESCRIBE_LIMITS__RETENTION_HOURS=24`.
 
-The limits are start values; the admin page can override them at runtime and reset them
+The limits are start values; the Limits page in the admin area can override them at runtime and reset them
 to the configured values. The authoritative list of settings is
 [`src/framescribe/config.py`](https://github.com/t11z/framescribe/blob/main/src/framescribe/config.py);
 [`.env.example`](https://github.com/t11z/framescribe/blob/main/.env.example) shows the
@@ -35,10 +35,13 @@ values the Compose stack reads.
 | `LIMITS__RETENTION_HOURS` | `72` | Stored transcripts and frames are deleted after this time. |
 | `LIMITS__MAX_DURATION_SECONDS` | `10800` | Longer media are refused with `too_long`. |
 | `LIMITS__TRANSCRIPT_MAX_CHARS` | `60000` | Transcript characters per tool response. |
+| `LIMITS__PROCESSING_THRESHOLD_SECONDS` | `20` | A tool call waits this long before it answers `processing`. |
 | `LIMITS__FRAMES_PER_CALL` | `8` | Images per `get_frames` call. |
 | `LIMITS__FRAME_MAX_EDGE` | `1024` | Longest edge of a returned image in pixels. |
+| `LIMITS__MAX_VIDEO_HEIGHT` | `720` | Video height the worker downloads, in pixels. |
+| `LIMITS__IMAGES_PER_RESPONSE` | `8` | Carousel images returned inline by `fetch_media`. |
 | `LIMITS__TOOL_CALLS_PER_MINUTE` | `60` | Rate limit per client. |
-| `LIMITS__FETCHES_PER_PLATFORM_PER_HOUR` | `30` | Protects the platform session from looking like a bot. |
+| `LIMITS__FETCHES_PER_PLATFORM_PER_HOUR` | `30` | Protects the connector's account from looking like a bot. |
 
 All names take the `FRAMESCRIBE_` prefix as environment variables.
 
@@ -73,5 +76,5 @@ An OpenAI-compatible backend is reached through the egress proxy by default
 
 `FRAMESCRIBE_CANARY_URLS` maps a platform to a known public URL, e.g.
 `{"youtube": "https://youtu.be/<id>"}`. The server fetches it every
-`FRAMESCRIBE_CANARY_INTERVAL_HOURS` and shows the result on the admin page, so you notice
-an expired session or a platform change before a user does.
+`FRAMESCRIBE_CANARY_INTERVAL_HOURS` and shows the result on the dashboard and the
+Connectors page, so you notice an expired session or a platform change before a user does.

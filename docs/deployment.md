@@ -61,8 +61,8 @@ docker compose logs frontend | grep "setup code"
 ```
 
 Open `https://<domain>/setup`, enter the code and register a passkey. The code lives only
-in memory, works once, and failed attempts are throttled. Add a second passkey on the
-admin page as backup.
+in memory, works once, and failed attempts are throttled. Add a second passkey under
+Settings → Passkeys as backup.
 
 Lost all passkeys: set `FRAMESCRIBE_AUTH__RESET` to a new value and restart. This deletes
 passkeys and all issued tokens once and prints a new setup code.
@@ -76,11 +76,13 @@ and redirect URIs are configured in `FRAMESCRIBE_AUTH__CIMD_HOSTS` and
 
 Install the skill from `skill/framescribe` in your client if it supports skills.
 
-## 6. Platform sessions
+## 6. Connectors
 
-Instagram and TikTok usually need a logged-in session; use a secondary account. Export
-its cookies from a browser as Netscape `cookies.txt` and import them on the admin page.
-The page shows when a session expires or is rejected.
+Instagram and TikTok usually need a logged-in session; use a secondary account. A
+connector is that session, stored as cookies. Open Connectors → Add connector in the admin
+area: the wizard explains how to export a Netscape `cookies.txt` from your browser and
+checks the file before you save it. The dashboard shows when a connector expires or is
+rejected by the platform.
 
 ## Data and backups
 

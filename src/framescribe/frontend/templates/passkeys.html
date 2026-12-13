@@ -1,0 +1,11 @@
+{% extends "shell.html" %}
+{% block mainclass %} fs-narrow{% endblock %}
+{% block content %}
+<div><h1 class="fs-h1">Passkeys</h1><p class="fs-p">Passkeys are the only way to sign in. Register a second one on another device so that losing one does not lock you out.</p></div>
+<section class="ts-panel ts-panel--flush"><div class="ts-panel__body fs-scroll"><table class="ts-table"><caption class="ts-sr">Passkeys</caption><thead><tr><th scope="col">Name</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col" class="ts-table__right"><span class="ts-sr">Action</span></th></tr></thead><tbody>
+{% for p in passkeys %}<tr><td class="ts-table__lead">{{ p.name }}</td><td class="ts-table__mono">{{ p.created }}</td><td class="ts-table__mono">{{ p.last_used }}</td><td class="ts-table__right">{% if passkeys | length > 1 %}<form method="post" action="/admin/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete_passkey"><input type="hidden" name="id" value="{{ p.id }}"><button class="ts-btn ts-btn--danger">Remove</button></form>{% else %}<span class="fs-muted">Only passkey</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="ts-panel"><header class="ts-panel__head"><h2 class="ts-panel__title">Add a passkey</h2></header>
+<div class="ts-panel__body ts-stack"><div class="ts-field"><label class="ts-field__label" for="passkey-name">Name</label><div class="ts-input"><input class="ts-input__el" id="passkey-name" value="backup passkey"></div></div></div>
+<footer class="ts-panel__foot fs-foot fs-foot--end"><button type="button" class="ts-btn ts-btn--primary" data-action="register" data-endpoint="/auth/passkeys">Add passkey</button></footer></section>
+{% endblock %}

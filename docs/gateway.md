@@ -2,7 +2,7 @@
 
 A gateway in front of framescribe authenticates the user itself and calls framescribe as
 an ordinary upstream MCP server. framescribe offers two standard ways for the gateway to
-authenticate; both are off until you create one on the admin page (`/admin` → Access →
+authenticate; both are off until you create one in the admin area (`/admin` → Settings →
 Gateway access).
 
 ## OAuth client credentials (preferred)

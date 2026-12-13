@@ -1,10 +1,14 @@
-{% extends "base.html" %}
+{% extends "stage.html" %}
 {% block content %}
-<h1>Set up the owner passkey</h1>
-<p>No passkey is registered yet. Enter the setup code from the server log and register a passkey for this server ({{ rp_id }}). The code works once; after the first passkey this page is gone.</p>
-<label for="setup-code">Setup code</label>
-<input id="setup-code" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX">
-<label for="passkey-name">Name of this passkey</label>
-<input id="passkey-name" value="first passkey">
-<p><button data-action="register" data-endpoint="/auth/setup">Register passkey</button></p>
+<span class="ts-kicker">First start</span>
+<h1 class="stage-headline fs-stage__title">Register the owner passkey.</h1>
+<p class="stage-body fs-stage__text">The server printed a one-time setup code when it started. Enter it and register a passkey for {{ rp_id }}. After the first passkey this page is gone.</p>
+<div class="ts-stack fs-stage__form">
+<div class="ts-field"><label class="ts-field__label" for="setup-code">Setup code</label>
+<div class="ts-input"><input class="ts-input__el fs-code" id="setup-code" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" aria-describedby="setup-code-note"></div>
+<div id="setup-code-note" class="ts-field__hint">Find it with <code class="ts-icode">docker compose logs frontend | grep "setup code"</code></div></div>
+<div class="ts-field"><label class="ts-field__label" for="passkey-name">Name of this passkey</label>
+<div class="ts-input"><input class="ts-input__el" id="passkey-name" value="first passkey"></div></div>
+<div class="ts-row"><button type="button" class="ts-btn ts-btn--primary" data-action="register" data-endpoint="/auth/setup">Register passkey</button></div>
+</div>
 {% endblock %}

@@ -1,0 +1,24 @@
+{% extends "shell.html" %}
+{% block content %}
+<div><h1 class="fs-h1">Gateway access</h1><p class="fs-p">For an AI or MCP gateway in front of this server, which cannot sign in through a browser. Off until you create one.</p></div>
+{% if new_secret %}<section class="ts-panel fs-secret"><header class="ts-panel__head"><h2 class="ts-panel__title">New credentials, shown once</h2></header><div class="ts-panel__body ts-stack">
+{% if new_secret.kind == "client_credentials" %}<p class="fs-p">OAuth client credentials. Grant type <code class="ts-icode">client_credentials</code>, client authentication <code class="ts-icode">client_secret_basic</code> or <code class="ts-icode">client_secret_post</code>.</p>
+<dl class="ts-kv"><dt>Token endpoint</dt><dd>{{ new_secret.token_url }}</dd><dt>Client ID</dt><dd>{{ new_secret.id }}</dd></dl>
+<div class="ts-code"><div class="ts-code__head"><span class="ts-label">Client secret</span><button type="button" class="ts-code__copy ts-label" data-copy="#new-secret">Copy</button></div><pre><code id="new-secret">{{ new_secret.secret }}</code></pre></div>
+{% else %}<p class="fs-p">Static bearer token, accepted only from the networks you listed.</p>
+<div class="ts-code"><div class="ts-code__head"><span class="ts-label">Bearer token</span><button type="button" class="ts-code__copy ts-label" data-copy="#new-secret">Copy</button></div><pre><code id="new-secret">{{ new_secret.secret }}</code></pre></div>{% endif %}
+</div></section>{% endif %}
+<section class="ts-panel ts-panel--flush"><div class="ts-panel__body fs-scroll">
+{% if gateways %}<table class="ts-table"><caption class="ts-sr">Gateway access</caption><thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">ID</th><th scope="col">Networks</th><th scope="col">Last used</th><th scope="col" class="ts-table__right"><span class="ts-sr">Actions</span></th></tr></thead><tbody>
+{% for g in gateways %}<tr><td class="ts-table__lead">{{ g.name }}</td><td>{{ "OAuth client credentials" if g.kind == "client_credentials" else "Static bearer token" }}</td><td class="ts-table__mono">{{ g.id }}</td><td class="ts-table__mono">{{ g.allowed_networks | join(", ") or "—" }}</td><td class="ts-table__mono">{{ g.last_used }}</td>
+<td class="ts-table__right"><form class="fs-actions" method="post" action="/admin/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ g.id }}"><button class="ts-btn" name="action" value="rotate_gateway">Rotate</button><button class="ts-btn ts-btn--danger" name="action" value="delete_gateway">Delete</button></form></td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="ts-empty"><h2 class="ts-empty__title">No gateway access</h2><p class="ts-empty__text">Only clients you approve with your passkey can reach this server.</p></div>{% endif %}
+</div></section>
+<section class="ts-panel"><header class="ts-panel__head"><h2 class="ts-panel__title">Create gateway access</h2></header>
+<form method="post" action="/admin/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="create_gateway">
+<div class="ts-panel__body fs-fields">
+<div class="ts-field"><label class="ts-field__label" for="gw-name">Name</label><div class="ts-input"><input class="ts-input__el" id="gw-name" name="name" required></div></div>
+<div class="ts-field"><label class="ts-field__label" for="gw-kind">Kind</label><div class="ts-input ts-select"><select class="ts-input__el" id="gw-kind" name="kind"><option value="client_credentials">OAuth client credentials</option><option value="static_token">Static bearer token</option></select><span class="ts-input__affix" aria-hidden="true"><svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+<div class="ts-field"><label class="ts-field__label" for="gw-net">Allowed networks</label><div class="ts-input"><input class="ts-input__el" id="gw-net" name="networks" placeholder="203.0.113.10/32" aria-describedby="gw-net-note"></div><div id="gw-net-note" class="ts-field__hint">Static bearer token only. CIDR, space separated.</div></div>
+</div><footer class="ts-panel__foot fs-foot fs-foot--end"><button class="ts-btn ts-btn--primary">Create</button></footer></form></section>
+{% endblock %}

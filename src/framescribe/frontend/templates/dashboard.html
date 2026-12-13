@@ -1,0 +1,42 @@
+{% extends "shell.html" %}
+{% block header %}
+<div class="ts-shell__header fs-dashhead"><div><h1 class="fs-h1">Dashboard</h1>
+<p class="fs-p fs-lede">{% if not health %}The worker is not reachable. Nothing can be fetched right now.{% elif attention %}{{ attention }} connector{{ "s need" if attention > 1 else " needs" }} attention. Everything else is running.{% else %}Everything is running.{% endif %}</p>
+<div class="ts-statgroup">
+<div class="ts-stat"><div class="ts-label">Connectors</div><div class="ts-stat__value">{{ connected }} <span class="ts-stat__unit">of {{ connectors | length }} connected</span></div></div>
+<div class="ts-stat"><div class="ts-label">Clients</div><div class="ts-stat__value">{{ grants | length }} <span class="ts-stat__unit">authorized</span></div></div>
+{% if health %}<div class="ts-stat"><div class="ts-label">Cache</div><div class="ts-stat__value">{{ cache_mb }} <span class="ts-stat__unit">MB</span></div></div>
+<div class="ts-stat"><div class="ts-label">Jobs</div><div class="ts-stat__value">{{ health.busy_jobs }} <span class="ts-stat__unit">running</span></div></div>{% endif %}
+</div></div>
+<svg class="ts-motif fs-motif" width="300" height="120" viewBox="0 0 300 120" fill="none" aria-hidden="true">
+<ellipse class="ts-motif__orbit" cx="150" cy="60" rx="50" ry="13" transform="rotate(-10 150 60)"/><ellipse class="ts-motif__orbit" cx="150" cy="60" rx="92" ry="24" transform="rotate(-10 150 60)"/><ellipse class="ts-motif__orbit" cx="150" cy="60" rx="134" ry="35" transform="rotate(-10 150 60)"/>
+<circle class="ts-motif__core" cx="150" cy="60" r="12"/><circle class="ts-motif__spec" cx="146" cy="56" r="3.2"/>
+{% for s in connectors %}<circle class="fs-sat fs-sat--{{ s.kind }}" {{ ['cx="102" cy="64"', 'cx="236" cy="38"', 'cx="24" cy="74"'][loop.index0 % 3] | safe }} r="3.5"/>{% endfor %}
+</svg></div>
+{% endblock %}
+{% block bodyclass %} ts-shell__body--aside{% endblock %}
+{% block content %}
+{% for s in connectors if s.kind == "alert" %}
+<div class="ts-callout ts-callout--alert" role="alert"><span class="ts-callout__icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="currentColor"/></svg></span>
+<span class="fs-grow"><b class="ts-callout__title">{{ s.label }}: {{ s.word | lower }}.</b> {{ s.hint }}</span>
+<a class="ts-btn ts-btn--primary" href="/admin/connectors/new?platform={{ s.platform }}">{{ s.action }} {{ s.label }}</a></div>
+{% endfor %}
+<section class="ts-panel ts-panel--flush"><header class="ts-panel__head"><h2 class="ts-panel__title">Connectors</h2><div class="ts-panel__actions"><a class="ts-link ts-link--quiet" href="/admin/connectors">Manage</a></div></header>
+<div class="ts-panel__body fs-scroll">{% set short = true %}{% include "_connectors_table.html" %}</div></section>
+<section class="ts-panel"><header class="ts-panel__head"><h2 class="ts-panel__title">Connect an MCP client</h2><div class="ts-panel__actions"><a class="ts-chip" href="/admin/clients">{{ grants | length }} authorized</a></div></header>
+<div class="ts-panel__body ts-stack">{% include "_endpoint.html" %}<p class="fs-p">Add this URL as a custom connector in your client. The client opens a consent page here and you approve it with your passkey.</p></div></section>
+{% endblock %}
+{% block aside %}
+<aside><section class="ts-panel"><header class="ts-panel__head"><h2 class="ts-panel__title">System</h2></header>
+<div class="ts-panel__body"><dl class="ts-kv">
+<dt>Worker</dt><dd>{{ status("ok", "Reachable") if health else status("alert", "Not reachable") }}</dd>
+{% if health %}<dt>Egress</dt><dd>{{ status("ok", "Reachable") if health.egress_ok else status("alert", "Not reachable") }}</dd>
+<dt>Egress mode</dt><dd>{{ health.egress_mode }}</dd>
+<dt>Jobs</dt><dd>{{ health.busy_jobs }} running</dd>
+<dt>Working cache</dt><dd>{{ health.cache.entries }} entries · {{ cache_mb }} MB</dd>
+<dt>Hits / misses</dt><dd>{{ health.cache.hits }} / {{ health.cache.misses }}</dd>{% endif %}
+<dt>Stored</dt><dd>{{ counts.media }} media · {{ counts.frames }} images</dd>
+<dt>Retention</dt><dd>{{ retention_hours }} h</dd>
+</dl></div>
+<footer class="ts-panel__foot"><a class="ts-link ts-link--quiet" href="/admin/limits">Change limits</a></footer></section></aside>
+{% endblock %}

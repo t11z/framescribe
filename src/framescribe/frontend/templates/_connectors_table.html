@@ -1,0 +1,10 @@
+<table class="ts-table"><caption class="ts-sr">Connectors</caption>
+<thead><tr><th scope="col">Platform</th><th scope="col">State</th><th scope="col">Expires</th><th scope="col">Last success</th>{% if not short %}<th scope="col">Last error</th><th scope="col">Daily check</th>{% endif %}<th scope="col" class="ts-table__right"><span class="ts-sr">Action</span></th></tr></thead>
+<tbody>
+{% for s in connectors %}
+<tr><td class="ts-table__lead">{{ s.label }}</td><td>{{ status(s.kind, s.word) }}</td><td class="ts-table__mono">{{ when(s.expires) }}</td><td class="ts-table__mono">{{ when(s.last_success) }}</td>
+{% if not short %}<td class="ts-table__mono">{% if s.last_error %}{{ s.last_error }} · {{ when(s.last_error_at) }}{% else %}—{% endif %}</td><td>{% if s.canary %}{{ status("ok" if s.canary.ok else "alert", s.canary.word) }}{% else %}—{% endif %}</td>{% endif %}
+<td class="ts-table__right"><span class="fs-actions"><a class="ts-btn{% if s.kind == 'alert' %} ts-btn--primary{% endif %}" href="/admin/connectors/new?platform={{ s.platform }}">{{ s.action }}</a>
+{% if s.connected and not short %}<details class="fs-menu"><summary class="ts-btn ts-btn--ghost">Remove</summary><form class="fs-menu__list" method="post" action="/admin/connectors"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="platform" value="{{ s.platform }}"><p class="fs-menu__text">framescribe forgets this session. The account itself stays signed in elsewhere.</p><button class="ts-btn ts-btn--danger" name="delete" value="1">Remove {{ s.label }}</button></form></details>{% endif %}</span></td></tr>
+{% endfor %}
+</tbody></table>

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% macro nav(key, label, href, badge=0) %}<a class="ts-sidenav__item" href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}><i class="ts-sidenav__dot" aria-hidden="true"></i>{{ label }}{% if badge %}<span class="ts-sidenav__badge">{{ badge }}</span>{% endif %}</a>{% endmacro %}
+{% macro status(kind, word) %}<span class="ts-status ts-status--{{ kind }}"><i class="ts-status__dot" aria-hidden="true"></i>{{ word }}</span>{% endmacro %}
+{% macro when(t) %}{% if t %}<span title="{{ t.abs }}">{{ t.rel }}</span>{% else %}—{% endif %}{% endmacro %}
+{% block body %}
+<div class="ts-shell fs-shell">
+<div class="ts-shell__side">
+<a class="ts-brand fs-brandlink" href="/admin">{% include "_mark.html" %} framescribe</a>
+<nav class="ts-sidenav" aria-label="Primary">
+<div class="ts-sidenav__label ts-label">Operate</div>
+{{ nav("dashboard", "Dashboard", "/admin") }}
+{{ nav("connectors", "Connectors", "/admin/connectors", attention) }}
+{{ nav("clients", "Clients", "/admin/clients") }}
+<div class="ts-sidenav__label ts-label fs-navgap">Settings</div>
+{{ nav("limits", "Limits", "/admin/limits") }}
+{{ nav("passkeys", "Passkeys", "/admin/passkeys") }}
+{{ nav("gateway", "Gateway access", "/admin/gateway") }}
+</nav>
+<div class="ts-shell__sidefoot"><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ts-sidenav__item"><i class="ts-sidenav__dot" aria-hidden="true"></i>Log out</button></form></div>
+</div>
+<div class="ts-shell__main">
+<header class="ts-topbar"><nav aria-label="Breadcrumb"><ol class="ts-crumbs">{% for label, href in crumbs %}{% if loop.last %}<li aria-current="page">{{ label }}</li>{% else %}<li><a href="{{ href }}">{{ label }}</a></li>{% endif %}{% endfor %}</ol></nav>
+<div class="ts-topbar__end">{% if not health %}{{ status("alert", "Worker not reachable") }}{% elif health.egress_ok %}{{ status("ok", "Egress reachable") }}{% else %}{{ status("alert", "Egress not reachable") }}{% endif %}</div></header>
+{% block header %}{% endblock %}
+<div class="ts-shell__body{% block bodyclass %}{% endblock %}">
+<main class="ts-shell__content{% block mainclass %}{% endblock %}">
+{% if error %}<div class="ts-callout ts-callout--alert" role="alert"><span class="ts-callout__icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="currentColor"/></svg></span><span>{{ error }}</span></div>{% endif %}
+{% block content %}{% endblock %}
+<p id="status" role="alert" class="fs-status"></p>
+</main>
+{% block aside %}{% endblock %}
+</div>
+</div>
+</div>
+{% endblock %}

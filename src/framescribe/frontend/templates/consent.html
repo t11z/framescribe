@@ -1,9 +1,10 @@
-{% extends "base.html" %}
+{% extends "stage.html" %}
 {% block content %}
-<h1>Allow access?</h1>
-<p><strong>{{ client_name }}</strong> ({{ client_host }}) wants to use the framescribe tools on this server. After approval it returns to <strong>{{ redirect_host }}</strong>.</p>
-<p>
-<button data-action="authenticate" data-endpoint="/oauth/consent" data-request="{{ request_id }}">Allow with passkey</button>
-<button class="secondary" data-action="deny" data-endpoint="/oauth/consent/deny" data-request="{{ request_id }}">Deny</button>
-</p>
+<span class="ts-kicker">Client request</span>
+<h1 class="stage-headline fs-stage__title">Allow access?</h1>
+<p class="stage-body fs-stage__text"><strong>{{ client_name }}</strong> ({{ client_host }}) wants to use the framescribe tools on this server. After approval it returns to <strong>{{ redirect_host }}</strong>.</p>
+<div class="ts-row">
+<button type="button" class="ts-btn ts-btn--primary" data-action="authenticate" data-endpoint="/oauth/consent" data-request="{{ request_id }}">Allow with passkey</button>
+<button type="button" class="ts-btn" data-action="deny" data-endpoint="/oauth/consent/deny" data-request="{{ request_id }}">Deny</button>
+</div>
 {% endblock %}
